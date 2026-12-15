@@ -1,0 +1,73 @@
+
+> bustcast@1.0.0 test
+> node scripts/test/selftest.mjs
+
+data files
+calibration
+  ok  version set
+  ok  window set
+  ok  train cities >= 30
+  ok  tmax model exists
+  ok  tmax coefs length matches features
+  ok  tmax means length matches features
+  ok  tmax stds positive
+  ok  tmax auc in (0.5, 1]
+  ok  tmax brier beats or matches climatology
+  ok  tmax test n > 100
+  ok  tmax byLead has 7 rows
+  ok  tmax brier grows with lead
+  ok  tmin model exists
+  ok  tmin coefs length matches features
+  ok  tmin means length matches features
+  ok  tmin stds positive
+  ok  tmin auc in (0.5, 1]
+FAIL  tmin brier beats or matches climatology :: 0.2085 vs 0.2041
+  ok  tmin test n > 100
+  ok  tmin byLead has 7 rows
+  ok  tmin brier grows with lead
+  ok  precip model exists
+  ok  precip coefs length matches features
+  ok  precip means length matches features
+  ok  precip stds positive
+  ok  precip auc in (0.5, 1]
+  ok  precip brier beats or matches climatology
+  ok  precip test n > 100
+  ok  precip byLead has 7 rows
+  ok  precip brier grows with lead
+  ok  bands ordered
+normals
+  ok  normals for all cities
+  ok  normals delhi has 366 days
+  ok  normals delhi finite
+  ok  normals mumbai has 366 days
+  ok  normals mumbai finite
+  ok  normals kolkata has 366 days
+  ok  normals kolkata finite
+  ok  normals chennai has 366 days
+  ok  normals chennai finite
+  ok  normals bengaluru has 366 days
+  ok  normals bengaluru finite
+snapshot
+  ok  snapshot generatedAt iso
+  ok  snapshot 10 or 11 lead days
+  ok  snapshot cities >= 30
+  ok  snapshot models 9
+  ok  all cities have full lead window
+  ok  all days scored
+  ok  total city days > 300
+  ok  confidence matches bands
+  ok  reasons present on every day
+verification
+  ok  verification window
+  ok  tmax byLead 7 rows
+  ok  precip byLead 7 rows
+  ok  tmax byCity populated
+  ok  tmax byModel 4 rows
+  ok  error grows with lead
+  ok  events present
+map
+  ok  map states all 36
+  ok  map cities match snapshot
+  ok  map state codes match geojson
+
+1 check(s) failed

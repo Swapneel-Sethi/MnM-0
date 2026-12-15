@@ -1,0 +1,359 @@
+
+> bustcast@1.0.0 calibrate
+> node scripts/calibrate.mjs
+
+[calibrate] window 2026-10-30 .. 2026-12-13 cities=52 models=4
+[normals] fetching 2021-01-01 to 2025-12-31 archive for 52 cities
+[normals] 5/52 cities
+[normals] 10/52 cities
+[http] minute pacing: used 391, next about 196; sleeping 35s
+[http] network error fetch failed; retry in 3s
+[normals] 15/52 cities
+[normals] 20/52 cities
+[http] minute pacing: used 391, next about 196; sleeping 42s
+[normals] 25/52 cities
+[normals] 30/52 cities
+[http] minute pacing: used 391, next about 196; sleeping 51s
+[http] network error fetch failed; retry in 3s
+[normals] 35/52 cities
+[normals] 40/52 cities
+[http] minute pacing: used 391, next about 196; sleeping 41s
+[http] network error fetch failed; retry in 3s
+[normals] 45/52 cities
+[normals] 50/52 cities
+[normals] 52/52 cities
+[normals] written /home/runner/work/MnM-0/MnM-0/data/normals.json
+[truth] archive 2026-10-30 to 2026-12-13 for 52 cities
+[http] minute pacing: used 520, next about 2; sleeping 37s
+[http] network error fetch failed; retry in 3s
+[rows] cities 10/52 rows=3150 quota={"calls":27,"totalCost":2270.7,"minuteUsed":186,"hourUsed":2271,"dayUsed":2271}
+[rows] cities 20/52 rows=6300 quota={"calls":37,"totalCost":2454.7,"minuteUsed":370,"hourUsed":2455,"dayUsed":2455}
+[http] minute pacing: used 517, next about 18; sleeping 26s
+[http] network error fetch failed; retry in 3s
+[rows] cities 30/52 rows=9450 quota={"calls":47,"totalCost":2638.7,"minuteUsed":37,"hourUsed":2639,"dayUsed":2639}
+[rows] cities 40/52 rows=12600 quota={"calls":57,"totalCost":2822.7,"minuteUsed":221,"hourUsed":2823,"dayUsed":2823}
+[rows] cities 50/52 rows=15750 quota={"calls":67,"totalCost":3006.7,"minuteUsed":405,"hourUsed":3007,"dayUsed":3007}
+[rows] total 16380
+[tmax] usable=16380 train=11284 test=5096 cut=2026-11-30
+[tmax] test n=5096 base=0.006 auc=0.812 brier=0.0063 clim=0.0064 top10=0.031
+[tmin] usable=16380 train=11284 test=5096 cut=2026-11-30
+[tmin] test n=5096 base=0.286 auc=0.527 brier=0.2085 clim=0.2041 top10=0.245
+[precip] usable=16380 train=11284 test=5096 cut=2026-11-30
+[precip] test n=5096 base=0.02 auc=0.946 brier=0.0171 clim=0.0194 top10=0.169
+[calibrate] quota {"calls":69,"totalCost":3043.5,"minuteUsed":442,"hourUsed":3043,"dayUsed":3043} in 533s
+{
+ "tmax": {
+  "n": 5096,
+  "positiveRate": 0.006,
+  "auc": 0.812,
+  "brier": 0.0063,
+  "brierClimatology": 0.0064,
+  "reliability": [
+   {
+    "pMean": 0.004,
+    "observed": 0.006,
+    "n": 5088
+   },
+   {
+    "pMean": 0.23,
+    "observed": 0.167,
+    "n": 6
+   },
+   {
+    "pMean": 0.412,
+    "observed": 0.5,
+    "n": 2
+   }
+  ],
+  "byLead": [
+   {
+    "lead": 1,
+    "auc": 0.963,
+    "brier": 0.0014,
+    "n": 728,
+    "positiveRate": 0.001,
+    "meanPredicted": 0.001
+   },
+   {
+    "lead": 2,
+    "auc": 0.899,
+    "brier": 0.0041,
+    "n": 728,
+    "positiveRate": 0.004,
+    "meanPredicted": 0.002
+   },
+   {
+    "lead": 3,
+    "auc": 0.59,
+    "brier": 0.0028,
+    "n": 728,
+    "positiveRate": 0.003,
+    "meanPredicted": 0.002
+   },
+   {
+    "lead": 4,
+    "auc": 0.705,
+    "brier": 0.0069,
+    "n": 728,
+    "positiveRate": 0.007,
+    "meanPredicted": 0.003
+   },
+   {
+    "lead": 5,
+    "auc": 0.733,
+    "brier": 0.0096,
+    "n": 728,
+    "positiveRate": 0.01,
+    "meanPredicted": 0.004
+   },
+   {
+    "lead": 6,
+    "auc": 0.887,
+    "brier": 0.0065,
+    "n": 728,
+    "positiveRate": 0.007,
+    "meanPredicted": 0.007
+   },
+   {
+    "lead": 7,
+    "auc": 0.904,
+    "brier": 0.0129,
+    "n": 728,
+    "positiveRate": 0.014,
+    "meanPredicted": 0.011
+   }
+  ],
+  "topDecile": {
+   "thresholdP": 0.008,
+   "observedRate": 0.031,
+   "shareOfBustsCaptured": 0.485,
+   "n": 510
+  }
+ },
+ "tmin": {
+  "n": 5096,
+  "positiveRate": 0.286,
+  "auc": 0.527,
+  "brier": 0.2085,
+  "brierClimatology": 0.2041,
+  "reliability": [
+   {
+    "pMean": 0.155,
+    "observed": 0.203,
+    "n": 403
+   },
+   {
+    "pMean": 0.237,
+    "observed": 0.301,
+    "n": 4057
+   },
+   {
+    "pMean": 0.382,
+    "observed": 0.214,
+    "n": 604
+   },
+   {
+    "pMean": 0.551,
+    "observed": 0.767,
+    "n": 30
+   },
+   {
+    "pMean": 0.691,
+    "observed": 1,
+    "n": 2
+   }
+  ],
+  "byLead": [
+   {
+    "lead": 1,
+    "auc": 0.537,
+    "brier": 0.1939,
+    "n": 728,
+    "positiveRate": 0.258,
+    "meanPredicted": 0.232
+   },
+   {
+    "lead": 2,
+    "auc": 0.509,
+    "brier": 0.2003,
+    "n": 728,
+    "positiveRate": 0.268,
+    "meanPredicted": 0.255
+   },
+   {
+    "lead": 3,
+    "auc": 0.537,
+    "brier": 0.2152,
+    "n": 728,
+    "positiveRate": 0.302,
+    "meanPredicted": 0.254
+   },
+   {
+    "lead": 4,
+    "auc": 0.528,
+    "brier": 0.1986,
+    "n": 728,
+    "positiveRate": 0.266,
+    "meanPredicted": 0.246
+   },
+   {
+    "lead": 5,
+    "auc": 0.55,
+    "brier": 0.1963,
+    "n": 728,
+    "positiveRate": 0.266,
+    "meanPredicted": 0.25
+   },
+   {
+    "lead": 6,
+    "auc": 0.513,
+    "brier": 0.2128,
+    "n": 728,
+    "positiveRate": 0.291,
+    "meanPredicted": 0.248
+   },
+   {
+    "lead": 7,
+    "auc": 0.506,
+    "brier": 0.2423,
+    "n": 728,
+    "positiveRate": 0.348,
+    "meanPredicted": 0.265
+   }
+  ],
+  "topDecile": {
+   "thresholdP": 0.349,
+   "observedRate": 0.245,
+   "shareOfBustsCaptured": 0.086,
+   "n": 510
+  }
+ },
+ "precip": {
+  "n": 5096,
+  "positiveRate": 0.02,
+  "auc": 0.946,
+  "brier": 0.0171,
+  "brierClimatology": 0.0194,
+  "reliability": [
+   {
+    "pMean": 0.008,
+    "observed": 0.014,
+    "n": 5005
+   },
+   {
+    "pMean": 0.242,
+    "observed": 0.27,
+    "n": 63
+   },
+   {
+    "pMean": 0.409,
+    "observed": 0.615,
+    "n": 13
+   },
+   {
+    "pMean": 0.569,
+    "observed": 0.286,
+    "n": 14
+   },
+   {
+    "pMean": 0.715,
+    "observed": 0,
+    "n": 1
+   }
+  ],
+  "byLead": [
+   {
+    "lead": 1,
+    "auc": 0.964,
+    "brier": 0.0167,
+    "n": 728,
+    "positiveRate": 0.018,
+    "meanPredicted": 0.01
+   },
+   {
+    "lead": 2,
+    "auc": 0.948,
+    "brier": 0.0167,
+    "n": 728,
+    "positiveRate": 0.018,
+    "meanPredicted": 0.012
+   },
+   {
+    "lead": 3,
+    "auc": 0.96,
+    "brier": 0.0154,
+    "n": 728,
+    "positiveRate": 0.016,
+    "meanPredicted": 0.013
+   },
+   {
+    "lead": 4,
+    "auc": 0.965,
+    "brier": 0.0176,
+    "n": 728,
+    "positiveRate": 0.022,
+    "meanPredicted": 0.012
+   },
+   {
+    "lead": 5,
+    "auc": 0.897,
+    "brier": 0.0178,
+    "n": 728,
+    "positiveRate": 0.019,
+    "meanPredicted": 0.012
+   },
+   {
+    "lead": 6,
+    "auc": 0.953,
+    "brier": 0.0178,
+    "n": 728,
+    "positiveRate": 0.022,
+    "meanPredicted": 0.015
+   },
+   {
+    "lead": 7,
+    "auc": 0.902,
+    "brier": 0.0178,
+    "n": 728,
+    "positiveRate": 0.023,
+    "meanPredicted": 0.02
+   }
+  ],
+  "topDecile": {
+   "thresholdP": 0.014,
+   "observedRate": 0.169,
+   "shareOfBustsCaptured": 0.851,
+   "n": 510
+  }
+ },
+ "diagnostics": {
+  "tempErrorQuantiles": {
+   "p50": 0.65,
+   "p75": 1.17,
+   "p90": 1.77,
+   "p95": 2.23,
+   "p99": 3.43
+  },
+  "rainErrorQuantiles": {
+   "p50": 0,
+   "p75": 0.38,
+   "p90": 2.7,
+   "p95": 5.82,
+   "p99": 18.41
+  },
+  "bustRateByThresholdTemp": {
+   "2": 0.07,
+   "3": 0.017,
+   "4": 0.005,
+   "5": 0.002,
+   "6": 0.001
+  },
+  "bustRateByThresholdRain": {
+   "2": 0.121,
+   "5": 0.059,
+   "8": 0.034,
+   "10": 0.025,
+   "15": 0.015
+  }
+ }
+}

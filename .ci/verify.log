@@ -1,0 +1,254 @@
+
+> bustcast@1.0.0 verify
+> node scripts/verify.mjs
+
+[verify] window 2026-11-23 .. 2026-12-13 (21 days) cities=52
+[http] network error fetch failed; retry in 3s
+[verify] cities 10/52 quota={"calls":16,"totalCost":140,"minuteUsed":140,"hourUsed":140,"dayUsed":140}
+[verify] cities 20/52 quota={"calls":26,"totalCost":228,"minuteUsed":228,"hourUsed":228,"dayUsed":228}
+[verify] cities 30/52 quota={"calls":36,"totalCost":316,"minuteUsed":316,"hourUsed":316,"dayUsed":316}
+[verify] cities 40/52 quota={"calls":46,"totalCost":404,"minuteUsed":404,"hourUsed":404,"dayUsed":404}
+[verify] cities 50/52 quota={"calls":56,"totalCost":492,"minuteUsed":492,"hourUsed":492,"dayUsed":492}
+[verify] cases=15288 busts=98 events=225 quota={"calls":58,"totalCost":509.6,"minuteUsed":510,"hourUsed":510,"dayUsed":510}
+{
+ "tmaxByLead": [
+  {
+   "lead": 1,
+   "mae": 0.68,
+   "rmse": 0.9,
+   "bustRate": 0.0009,
+   "n": 2184
+  },
+  {
+   "lead": 2,
+   "mae": 0.74,
+   "rmse": 0.98,
+   "bustRate": 0.0018,
+   "n": 2184
+  },
+  {
+   "lead": 3,
+   "mae": 0.8,
+   "rmse": 1.06,
+   "bustRate": 0.0032,
+   "n": 2184
+  },
+  {
+   "lead": 4,
+   "mae": 0.83,
+   "rmse": 1.13,
+   "bustRate": 0.0055,
+   "n": 2184
+  },
+  {
+   "lead": 5,
+   "mae": 0.86,
+   "rmse": 1.15,
+   "bustRate": 0.0064,
+   "n": 2184
+  },
+  {
+   "lead": 6,
+   "mae": 1.19,
+   "rmse": 1.53,
+   "bustRate": 0.0101,
+   "n": 2184
+  },
+  {
+   "lead": 7,
+   "mae": 1.29,
+   "rmse": 1.63,
+   "bustRate": 0.0169,
+   "n": 2184
+  }
+ ],
+ "precipByLead": [
+  {
+   "lead": 1,
+   "mae": 0.64,
+   "rmse": 2.54,
+   "bustRate": 0.022,
+   "n": 2184
+  },
+  {
+   "lead": 2,
+   "mae": 0.69,
+   "rmse": 2.75,
+   "bustRate": 0.022,
+   "n": 2184
+  },
+  {
+   "lead": 3,
+   "mae": 0.71,
+   "rmse": 2.69,
+   "bustRate": 0.0256,
+   "n": 2184
+  },
+  {
+   "lead": 4,
+   "mae": 0.78,
+   "rmse": 2.88,
+   "bustRate": 0.0307,
+   "n": 2184
+  },
+  {
+   "lead": 5,
+   "mae": 0.8,
+   "rmse": 2.87,
+   "bustRate": 0.0279,
+   "n": 2184
+  },
+  {
+   "lead": 6,
+   "mae": 0.92,
+   "rmse": 3.19,
+   "bustRate": 0.0302,
+   "n": 2184
+  },
+  {
+   "lead": 7,
+   "mae": 0.94,
+   "rmse": 3.22,
+   "bustRate": 0.0321,
+   "n": 2184
+  }
+ ],
+ "consensusVsModels": [
+  {
+   "lead": 1,
+   "consensus": 0.697,
+   "n": 1092,
+   "ecmwf_ifs025": 0.657,
+   "gfs_seamless": 1.313,
+   "icon_seamless": 0.753,
+   "gem_seamless": 1.079
+  },
+  {
+   "lead": 2,
+   "consensus": 0.742,
+   "n": 1092,
+   "ecmwf_ifs025": 0.741,
+   "gfs_seamless": 1.415,
+   "icon_seamless": 0.79,
+   "gem_seamless": 1.118
+  },
+  {
+   "lead": 3,
+   "consensus": 0.791,
+   "n": 1092,
+   "ecmwf_ifs025": 0.803,
+   "gfs_seamless": 1.523,
+   "icon_seamless": 0.816,
+   "gem_seamless": 1.167
+  },
+  {
+   "lead": 4,
+   "consensus": 0.808,
+   "n": 1092,
+   "ecmwf_ifs025": 0.859,
+   "gfs_seamless": 1.577,
+   "icon_seamless": 0.843,
+   "gem_seamless": 1.158
+  },
+  {
+   "lead": 5,
+   "consensus": 0.839,
+   "n": 1092,
+   "ecmwf_ifs025": 0.886,
+   "gfs_seamless": 1.56,
+   "icon_seamless": 0.933,
+   "gem_seamless": 1.16
+  },
+  {
+   "lead": 6,
+   "consensus": 0.866,
+   "n": 1092,
+   "ecmwf_ifs025": 1.521,
+   "gfs_seamless": 1.619,
+   "icon_seamless": 0.99,
+   "gem_seamless": 1.213
+  },
+  {
+   "lead": 7,
+   "consensus": 1.016,
+   "n": 1092,
+   "ecmwf_ifs025": 1.563,
+   "gfs_seamless": 1.669,
+   "icon_seamless": null,
+   "gem_seamless": 1.251
+  }
+ ],
+ "topCities": [
+  {
+   "id": "srinagar",
+   "name": "Srinagar",
+   "state": "Jammu and Kashmir",
+   "bustRate": 0.1088,
+   "mae": 1.74,
+   "n": 147
+  },
+  {
+   "id": "dehradun",
+   "name": "Dehradun",
+   "state": "Uttarakhand",
+   "bustRate": 0.0476,
+   "mae": 1.15,
+   "n": 147
+  },
+  {
+   "id": "leh",
+   "name": "Leh",
+   "state": "Ladakh",
+   "bustRate": 0.0476,
+   "mae": 2.02,
+   "n": 147
+  },
+  {
+   "id": "madurai",
+   "name": "Madurai",
+   "state": "Tamil Nadu",
+   "bustRate": 0.0272,
+   "mae": 1.15,
+   "n": 147
+  },
+  {
+   "id": "amritsar",
+   "name": "Amritsar",
+   "state": "Punjab",
+   "bustRate": 0.0204,
+   "mae": 1.45,
+   "n": 147
+  }
+ ],
+ "tmaxByModel": [
+  {
+   "id": "ecmwf_ifs025",
+   "label": "ECMWF IFS",
+   "mae": 1,
+   "bias": -0.57,
+   "n": 7644
+  },
+  {
+   "id": "gfs_seamless",
+   "label": "GFS",
+   "mae": 1.53,
+   "bias": 0.8,
+   "n": 7644
+  },
+  {
+   "id": "icon_seamless",
+   "label": "ICON",
+   "mae": 0.85,
+   "bias": 0,
+   "n": 6552
+  },
+  {
+   "id": "gem_seamless",
+   "label": "GEM",
+   "mae": 1.16,
+   "bias": 0.09,
+   "n": 7644
+  }
+ ]
+}
+[verify] done in 29s

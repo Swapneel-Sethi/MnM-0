@@ -1,0 +1,57 @@
+
+> bustcast@1.0.0 refresh:ts
+> tsx scripts/refresh.ts
+
+[refresh] minute pacing, sleeping 21s
+{
+ "cities": 52,
+ "leadDays": 11,
+ "validDateIst": "2026-12-15",
+ "lastLeadDate": "2026-12-25",
+ "quota": {
+  "calls": 8,
+  "totalCost": 718
+ },
+ "sampleDelhi": [
+  {
+   "date": "2026-12-15",
+   "pBust": 0.3003,
+   "pTmax": 0.0011,
+   "pTmin": 0.3003,
+   "pPrecip": 0.0027,
+   "confidence": "high",
+   "coreModels": 4,
+   "reasons": [
+    "Models disagree on the minimum temperature by about 2.7 degrees",
+    "The forecast is about 2.2 degrees away from the seasonal normal"
+   ]
+  },
+  {
+   "date": "2026-12-16",
+   "pBust": 0.4685,
+   "pTmax": 0.0014,
+   "pTmin": 0.4685,
+   "pPrecip": 0.0028,
+   "confidence": "medium",
+   "coreModels": 4,
+   "reasons": [
+    "Models disagree on the minimum temperature by about 5.1 degrees",
+    "Rainfall is about 0.0 mm away from the seasonal normal"
+   ]
+  },
+  {
+   "date": "2026-12-17",
+   "pBust": 0.4512,
+   "pTmax": 0.0022,
+   "pTmin": 0.4512,
+   "pPrecip": 0.0031,
+   "confidence": "medium",
+   "coreModels": 4,
+   "reasons": [
+    "Models disagree on the minimum temperature by about 5.1 degrees",
+    "Models disagree on the maximum temperature by about 1.6 degrees"
+   ]
+  }
+ ],
+ "seconds": 46
+}
