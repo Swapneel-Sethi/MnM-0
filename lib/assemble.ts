@@ -96,8 +96,11 @@ export async function buildSnapshot(input: BuildSnapshotInput): Promise<Snapshot
   });
 
   const flat = results.flat();
-  const dateCount = flat[0]?.fc?.time?.length ?? 0;
-  const dates = flat[0]?.fc?.time ?? [];
+  const allDates = flat[0]?.fc?.time ?? [];
+  // Drop the current day so lead 1 is tomorrow, matching the previous runs lead semantics
+  // used to calibrate the models (lead N means a forecast issued N days ahead).
+  const dates = allDates.slice(1);
+  const dateCount = dates.length;
   const validDateIst = dates[0] ?? "";
 
   const cityForecasts: CityForecast[] = flat.map(({ city, fc, ens }) => {
@@ -111,9 +114,9 @@ export async function buildSnapshot(input: BuildSnapshotInput): Promise<Snapshot
       normal: DayForecast["normal"];
       ens: EnsembleStats | null;
     }[] = [];
-    for (let d = 0; d < dateCount; d++) {
+    for (let d = 0; d <= dateCount; d++) {
       const date = fc.time[d];
-      const lead = d + 1;
+      const lead = d;
       const models: Record<string, ModelVals> = {};
       for (const mid of ALL_MODEL_IDS) {
         models[mid] = {
@@ -146,8 +149,9 @@ export async function buildSnapshot(input: BuildSnapshotInput): Promise<Snapshot
       rawDays.push({ date, lead, models, consensus, spread, normal, ens: ens ? ensembleStats(ens, d) : null });
     }
 
-    const days: DayForecast[] = rawDays.map((day, idx) => {
-      const prev = idx > 0 ? rawDays[idx - 1] : null;
+    // rawDays[0] is the current day, kept only as the reference for the day 1 jump.
+    const days: DayForecast[] = rawDays.slice(1).map((day, idx) => {
+      const prev = rawDays[idx];
       const jump = {
         tmax:
           prev && day.consensus.tmax !== null && prev.consensus.tmax !== null
@@ -183,7 +187,7 @@ export async function buildSnapshot(input: BuildSnapshotInput): Promise<Snapshot
       const coreModels = CORE_MODEL_IDS.filter((m) => day.models[m].tmax !== null || day.models[m].precip !== null);
       return {
         date: day.date,
-        lead: day.lead,
+        lead: idx + 1,
         models: day.models,
         consensus: day.consensus,
         spread: day.spread,
