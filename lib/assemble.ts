@@ -81,7 +81,7 @@ export async function buildSnapshot(input: BuildSnapshotInput): Promise<Snapshot
   const groups: City[][] = [];
   for (let i = 0; i < cities.length; i += chunkSize) groups.push(cities.slice(i, i + chunkSize));
 
-  const results = await runPool(groups, 4, async (group) => {
+  const results = await runPool(groups, 1, async (group) => {
     const [fcRaw, ensRaw] = await Promise.all([
       fetchJsonWithRetry(fetcher, forecastUrl(group, 11)),
       fetchJsonWithRetry(fetcher, ensembleUrl(group, 11)),

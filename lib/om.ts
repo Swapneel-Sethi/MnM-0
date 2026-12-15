@@ -25,7 +25,8 @@ export function forecastUrl(cities: City[], forecastDays = 11): string {
 }
 
 export function ensembleUrl(cities: City[], forecastDays = 11): string {
-  const daily = ["temperature_2m_max", "temperature_2m_min", "precipitation_sum"];
+  // Two ensemble variables keep the request weight inside the free tier budget.
+  const daily = ["temperature_2m_max", "precipitation_sum"];
   return (
     `https://ensemble-api.open-meteo.com/v1/ensemble?${latLon(cities)}` +
     `&daily=${daily.join(",")}&models=ecmwf_ifs025` +
@@ -35,14 +36,8 @@ export function ensembleUrl(cities: City[], forecastDays = 11): string {
 
 export function previousRunsUrl(cities: City[], pastDays: number, leads = [1, 2, 3, 4, 5, 6, 7]): string {
   const vars: string[] = [];
-  for (const model of CORE_MODEL_IDS) {
-    for (const lead of leads) {
-      vars.push(`temperature_2m_previous_day${lead}`);
-    }
-    for (const lead of leads) {
-      vars.push(`precipitation_previous_day${lead}`);
-    }
-  }
+  for (let l = 0; l < leads.length; l++) vars.push(`temperature_2m_previous_day${leads[l]}`);
+  for (let l = 0; l < leads.length; l++) vars.push(`precipitation_previous_day${leads[l]}`);
   return (
     `https://previous-runs-api.open-meteo.com/v1/forecast?${latLon(cities)}` +
     `&hourly=${vars.join(",")}&models=${CORE_MODEL_IDS.join(",")}` +
@@ -79,6 +74,8 @@ export async function fetchJsonWithRetry(fetcher: JsonFetcher, url: string, atte
 }
 
 export async function runPool<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
+  // Open-Meteo allows one concurrent request per IP, so the caller passes limit 1
+  // in production. Results keep input order either way.
   const results: R[] = new Array(items.length);
   let next = 0;
   const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
