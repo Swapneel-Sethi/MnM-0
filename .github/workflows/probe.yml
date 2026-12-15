@@ -5,7 +5,7 @@ on:
     paths:
       - ".github/workflows/probe.yml"
 permissions:
-  contents: read
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -16,12 +16,12 @@ jobs:
         run: |
           mkdir -p /tmp/p
           fetch() { curl -sS -m 240 -o "/tmp/p/$1.json" -w "$1 http=%{http_code} bytes=%{size_download} time=%{time_total}\n" "$2"; }
-          fetch fc11 "https://api.open-meteo.com/v1/forecast?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&models=ecmwf_ifs025,ecmwf_aifs025_single,gfs_seamless,icon_seamless,jma_seamless,gem_seamless,meteofrance_seamless,ukmo_seamless,knmi_seamless&forecast_days=11&timezone=Asia%2FKolkata"
-          fetch ens13 "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&models=ecmwf_ifs025&forecast_days=11&timezone=Asia%2FKolkata"
-          fetch prev90 "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139,19.076&longitude=77.209,72.8777&hourly=temperature_2m_previous_day1,temperature_2m_previous_day2,temperature_2m_previous_day3,temperature_2m_previous_day4,temperature_2m_previous_day5,temperature_2m_previous_day6,temperature_2m_previous_day7,precipitation_previous_day1,precipitation_previous_day2,precipitation_previous_day3,precipitation_previous_day4,precipitation_previous_day5,precipitation_previous_day6,precipitation_previous_day7&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&past_days=92&forecast_days=0&timezone=Asia%2FKolkata"
-          fetch arch30 "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139,19.076&longitude=77.209,72.8777&start_date=1996-01-01&end_date=2025-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata"
-          fetch arch90 "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139,19.076&longitude=77.209,72.8777&start_date=2026-09-14&end_date=2026-12-14&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&timezone=Asia%2FKolkata"
-          python3 - <<'PY'
+          fetch fc11 "https://api.open-meteo.com/v1/forecast?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&models=ecmwf_ifs025,ecmwf_aifs025_single,gfs_seamless,icon_seamless,jma_seamless,gem_seamless,meteofrance_seamless,ukmo_seamless,knmi_seamless&forecast_days=11&timezone=Asia%2FKolkata" > /tmp/summary.txt
+          fetch ens13 "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&models=ecmwf_ifs025&forecast_days=11&timezone=Asia%2FKolkata" >> /tmp/summary.txt
+          fetch prev90 "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139,19.076&longitude=77.209,72.8777&hourly=temperature_2m_previous_day1,temperature_2m_previous_day2,temperature_2m_previous_day3,temperature_2m_previous_day4,temperature_2m_previous_day5,temperature_2m_previous_day6,temperature_2m_previous_day7,precipitation_previous_day1,precipitation_previous_day2,precipitation_previous_day3,precipitation_previous_day4,precipitation_previous_day5,precipitation_previous_day6,precipitation_previous_day7&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&past_days=92&forecast_days=0&timezone=Asia%2FKolkata" >> /tmp/summary.txt
+          fetch arch30 "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139,19.076&longitude=77.209,72.8777&start_date=1996-01-01&end_date=2025-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata" >> /tmp/summary.txt
+          fetch arch90 "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139,19.076&longitude=77.209,72.8777&start_date=2026-09-14&end_date=2026-12-14&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&timezone=Asia%2FKolkata" >> /tmp/summary.txt
+          python3 - <<'PY' >> /tmp/summary.txt
           import json, os
           def load(n):
               try: return json.load(open('/tmp/p/%s.json'%n))
@@ -74,3 +74,13 @@ jobs:
               b0=b[0]; print('arch90 days', len(b0['daily']['time']), b0['daily']['time'][0], b0['daily']['time'][-1], 'tmax last', b0['daily']['temperature_2m_max'][-3:], 'loc ids', [x.get('location_id') for x in b])
           if isinstance(b, dict): print(' arch90 err', b.get('reason'))
           PY
+          cat /tmp/summary.txt
+      - name: Commit summary
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp /tmp/summary.txt probe-summary.txt
+          git add probe-summary.txt
+          git commit -m "chore: probe summary" || echo "no change"
+          git pull --rebase -q || true
+          git push
