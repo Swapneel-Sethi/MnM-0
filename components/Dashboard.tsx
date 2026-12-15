@@ -208,8 +208,8 @@ export default function Dashboard({ snapshot, calibration, initialCityId }: Dash
         </div>
         <div className="row">
           {days.some((d) => d.extrapolated) && (
-            <span className="chip" title="Days 8 to 10 are scored with the lead day extrapolation">
-              Days 8 to 10 extrapolated
+            <span className="chip" title="Lead days beyond the calibrated window are scored with the fitted lead day slope">
+              Day {calibration.extrapolation.maxLead + 1} to Day {days.length} extrapolated
             </span>
           )}
         </div>
@@ -311,8 +311,8 @@ export default function Dashboard({ snapshot, calibration, initialCityId }: Dash
             </div>
             {activeDay.extrapolated && (
               <div className="notice" style={{ marginTop: 12 }}>
-                This lead day sits beyond the seven day calibration window. The score is extrapolated using the fitted lead day
-                slope, so treat it as directional rather than exact.
+                This lead day sits beyond the {calibration.extrapolation.maxLead} day calibration window. The score is extrapolated
+                using the fitted lead day slope, so treat it as directional rather than exact.
               </div>
             )}
           </div>

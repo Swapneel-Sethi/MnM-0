@@ -6,6 +6,7 @@ import type { ConfidenceModelFile, Snapshot } from "@/lib/types";
 interface MethodViewProps {
   calibration: ConfidenceModelFile;
   snapshot: Snapshot;
+  normalsWindow: string;
 }
 
 const FEATURE_TEXT: Record<string, string> = {
@@ -22,7 +23,7 @@ const FEATURE_TEXT: Record<string, string> = {
   leadNorm: "Lead day scaled to the range minus one to plus one across days one to seven",
 };
 
-export default function MethodView({ calibration, snapshot }: MethodViewProps) {
+export default function MethodView({ calibration, snapshot, normalsWindow }: MethodViewProps) {
   const [openTarget, setOpenTarget] = useState<"tmax" | "tmin" | "precip">("tmax");
   const model = calibration.models[openTarget];
   const targets: ("tmax" | "tmin" | "precip")[] = ["tmax", "tmin", "precip"];
@@ -57,7 +58,7 @@ export default function MethodView({ calibration, snapshot }: MethodViewProps) {
             <li>Consensus of the four core models for maximum temperature, minimum temperature and rainfall</li>
             <li>Model spread, the standard deviation across the four core models</li>
             <li>Lead day jump, the change from the previous lead day in the same run</li>
-            <li>Anomaly from the day of year climatological normal built from {calibration.notes.find((n) => n.includes("2016")) ? "2016 to 2025" : "five years"} of archive data</li>
+            <li>Anomaly from the day of year climatological normal built from {normalsWindow} of archive data</li>
           </ul>
         </div>
         <div className="card">
@@ -66,8 +67,9 @@ export default function MethodView({ calibration, snapshot }: MethodViewProps) {
             Bust definition and label
           </h3>
           <p className="body" style={{ color: "var(--muted-ink)" }}>
-            A day is labelled a bust when the absolute error of the core consensus exceeds a threshold chosen from India
-            Meteorological Department departure guidance:
+            A day is labelled a bust when the absolute error of the core consensus reaches a fixed threshold. The two temperature
+            thresholds sit near the 90th percentile of the archived error distribution, and rainfall uses a fixed 8 mm departure,
+            which keeps the bust base rate in the tail of the distribution:
           </p>
           <table className="table" style={{ marginTop: 8 }}>
             <thead>

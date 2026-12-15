@@ -149,10 +149,12 @@ function detailText(target: TargetKey, name: string, raw: number | null, lead: n
       return has
         ? `Rainfall is about ${mm(raw)} mm away from the seasonal normal`
         : "Distance from the rainfall normal is unavailable";
-    case "leadNorm":
+    case "leadNorm": {
+      const dayWord = lead === 1 ? "day" : "days";
       return risky
-        ? `A lead time of ${lead} days lowers forecast skill`
-        : `A short lead time of ${lead} days keeps skill higher`;
+        ? `A lead time of ${lead} ${dayWord} lowers forecast skill`
+        : `A short lead time of ${lead} ${dayWord} keeps skill higher`;
+    }
     default:
       return risky ? `${TARGET_LABEL[target]} risk signal` : `${TARGET_LABEL[target]} stabilising signal`;
   }

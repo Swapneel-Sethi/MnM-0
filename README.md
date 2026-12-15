@@ -4,7 +4,7 @@ Forecast bust detection and a confidence layer for India, built on the official 
 
 A forecast bust is a day where the operational forecast misses the observation by much more than usual. bustcast scores every monitoring city for the next 10 lead days, marks where a bust is most likely, explains why in plain language, and verifies its own probabilities against archived forecasts.
 
-Live app: https://mnm-0.vercel.app
+Live app: https://bustcast.vercel.app
 
 ## What the app does
 
