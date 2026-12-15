@@ -1,0 +1,56 @@
+== arch_1loc_30y http=200 bytes=306197
+   X-RateLimit-Cost: 234.8143
+   X-RateLimit-Limit: 600.0
+   X-RateLimit-Remaining: 365.1857
+   X-RateLimit-Reset: 1797352513
+   X-RateLimit-Window: 60
+{"latitude":28.576448,"longitude":77.18678,"generationtime_ms":112.6185655593872,"utc_offset_seconds":19800,"timezone":"Asia/Kolkata","timezone_abbreviation":"G
+== arch_3loc_30y http=200 bytes=924008
+   X-RateLimit-Cost: 704.4429
+   X-RateLimit-Limit: 600.0
+   X-RateLimit-Remaining: 0.0
+   X-RateLimit-Reset: 1797352513
+   X-RateLimit-Window: 60
+[{"latitude":28.576448,"longitude":77.18678,"generationtime_ms":95.06499767303467,"utc_offset_seconds":19800,"timezone":"Asia/Kolkata","timezone_abbreviation":"
+== arch_3loc_10y http=429 bytes=94
+   X-RateLimit-Limit: 600.0
+   X-RateLimit-Remaining: 0.0
+   X-RateLimit-Reset: 1797352513
+   X-RateLimit-Window: 60
+   Retry-After: 51
+{"error":true,"reason":"Minutely API request limit exceeded. Please try again in one minute."}
+== prev_1loc_120d http=429 bytes=94
+   X-RateLimit-Limit: 600.0
+   X-RateLimit-Remaining: 0.0
+   X-RateLimit-Reset: 1797352513
+   X-RateLimit-Window: 60
+   Retry-After: 47
+{"error":true,"reason":"Minutely API request limit exceeded. Please try again in one minute."}
+== prev_1loc_30d http=429 bytes=94
+   X-RateLimit-Limit: 600.0
+   X-RateLimit-Remaining: 0.0
+   X-RateLimit-Reset: 1797352513
+   X-RateLimit-Window: 60
+   Retry-After: 44
+{"error":true,"reason":"Minutely API request limit exceeded. Please try again in one minute."}
+== prev_1loc_60d http=429 bytes=94
+   X-RateLimit-Limit: 600.0
+   X-RateLimit-Remaining: 0.0
+   X-RateLimit-Reset: 1797352513
+   X-RateLimit-Window: 60
+   Retry-After: 40
+{"reason":"Minutely API request limit exceeded. Please try again in one minute.","error":true}
+== fc_13loc_11d http=200 bytes=67353
+   X-RateLimit-Cost: 46.799995
+   X-RateLimit-Limit: 600.0
+   X-RateLimit-Remaining: 553.2
+   X-RateLimit-Reset: 1797352515
+   X-RateLimit-Window: 60
+[{"latitude":28.5,"longitude":77.25,"generationtime_ms":0.7456541061401367,"utc_offset_seconds":19800,"timezone":"Asia/Kolkata","timezone_abbreviation":"GMT+5:3
+== ens_13loc_11d http=200 bytes=246249
+   X-RateLimit-Cost: 198.90002
+   X-RateLimit-Limit: 600.0
+   X-RateLimit-Remaining: 401.09998
+   X-RateLimit-Reset: 1797352540
+   X-RateLimit-Window: 60
+[{"latitude":28.5,"longitude":77.25,"generationtime_ms":1.4357566833496094,"utc_offset_seconds":19800,"timezone":"Asia/Kolkata","timezone_abbreviation":"GMT+5:3
