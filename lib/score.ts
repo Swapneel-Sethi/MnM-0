@@ -198,8 +198,16 @@ export function scoreDay(f: ScoreFeatures, calib: ConfidenceModelFile): DayScore
     }
   }
 
-  const risk = reasons.filter((r) => r.dir === "risk").sort((a, b) => b.weight - a.weight).slice(0, 5);
-  const calm = reasons.filter((r) => r.dir === "calm").sort((a, b) => a.weight - b.weight).slice(0, 2);
+  // The lead time term is shared by every target, so drop repeated sentences and keep
+  // the strongest contribution for each distinct reason.
+  const deduped: Reason[] = [];
+  for (const r of reasons) {
+    const existing = deduped.find((x) => x.detail === r.detail);
+    if (!existing) deduped.push(r);
+    else if (Math.abs(r.weight) > Math.abs(existing.weight)) deduped[deduped.indexOf(existing)] = r;
+  }
+  const risk = deduped.filter((r) => r.dir === "risk").sort((a, b) => b.weight - a.weight).slice(0, 5);
+  const calm = deduped.filter((r) => r.dir === "calm").sort((a, b) => a.weight - b.weight).slice(0, 2);
   const pBust = Math.max(probs.tmax, probs.tmin, probs.precip);
   return {
     pTmax: probs.tmax,

@@ -58,7 +58,7 @@ export default function MethodView({ calibration, snapshot, normalsWindow }: Met
             <li>Consensus of the four core models for maximum temperature, minimum temperature and rainfall</li>
             <li>Model spread, the standard deviation across the four core models</li>
             <li>Lead day jump, the change from the previous lead day in the same run</li>
-            <li>Anomaly from the day of year climatological normal built from {normalsWindow} of archive data</li>
+            <li>Anomaly from the day of year climatological normal built from {normalsWindow} archive data</li>
           </ul>
         </div>
         <div className="card">
