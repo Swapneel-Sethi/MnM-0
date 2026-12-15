@@ -1,32 +1,39 @@
-fc11 http=200 bytes=67354 time=0.519152
-ens13 http=200 bytes=246253 time=1.016674
-prev90 http=200 bytes=1330721 time=2.311842
-arch30 http=200 bytes=615139 time=1.470341
-arch90 http=200 bytes=6905 time=0.521158
-fc11 type list len 13
- loc0 lat/lon 28.5 77.25 daily time n 11 2026-12-15 2026-12-25
-   ecmwf_ifs025 nonnull idx [0] [10] n 11 last 22.7
-   ecmwf_aifs025_single nonnull idx [0] [10] n 11 last 16.3
-   gfs_seamless nonnull idx [0] [10] n 11 last 26.2
-   icon_seamless nonnull idx [0] [7] n 8 last None
-   jma_seamless nonnull idx [0] [10] n 11 last 27.1
-   gem_seamless nonnull idx [0] [9] n 10 last None
-   meteofrance_seamless nonnull idx [0] [3] n 4 last None
-   ukmo_seamless nonnull idx [0] [6] n 7 last None
-   knmi_seamless nonnull idx [0] [10] n 11 last 22.6
-  location_id list [None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-ens13 type list len 13
- n vars 154 time n 11 2026-12-15 2026-12-25
- member50 keys ['temperature_2m_max_member50', 'temperature_2m_min_member50', 'precipitation_sum_member50']
- tmax n keys 51 member01 last vals [17.5, 17.8, 18.0] member50 last [20.2, 20.2, 22.3]
- loc ids [None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-prev90 type list len 2
- n vars 57 time n 2208 2026-09-14T00:00 2026-12-14T23:00
-  temperature_2m_previous_day1_ecmwf_ifs025 nonnull 2208 of 2208 sample [26.3, 26.2, 26.1]
- gem day7 nonnull 2208
- precip day1 ecmwf sum 45.2
- loc ids [None, 1]
-arch30 type list
- n days 10958 1996-01-01 2025-12-31 tmax nonnull 10958
- loc ids [None, 1]
-arch90 days 92 2026-09-14 2026-12-14 tmax last [21.5, 18.9, 19.0] loc ids [None, 1]
+prev_h_1c_190d http=200 bytes=1086183 time=15.154245
+prev_h_1c_30d http=200 bytes=168297 time=0.954604
+prev_h_future http=200 bytes=21964 time=0.850559
+truth_delhi http=200 bytes=5924 time=0.411604
+fc_now http=200 bytes=1474 time=0.112948
+prev_h_1c_190d keys ['latitude', 'longitude', 'generationtime_ms', 'utc_offset_seconds', 'timezone', 'timezone_abbreviation'] 
+ n time 4728 2026-06-01T00:00 2026-12-14T23:00
+  temperature_2m_previous_day1_ecmwf_ifs025 nonnull 4728 of 4728
+  precipitation_previous_day7_gem_seamless nonnull 4728 of 4728
+ truth dates 2026-06-01 2026-12-14 n 197
+ compare derived daily vs archive truth (Delhi, ECMWF):
+   2026-06-05 L1 fcst tmax 38.2 tmin 27.6 rain 2.7 | truth (34.7, 25.1, 2.1)
+   2026-06-05 L3 fcst tmax 38.6 tmin 27.5 rain 0.8 | truth (34.7, 25.1, 2.1)
+   2026-06-05 L7 fcst tmax 40.2 tmin 28.3 rain 1.7 | truth (34.7, 25.1, 2.1)
+   2026-07-15 L1 fcst tmax 36.9 tmin 28.1 rain 0.5 | truth (36.3, 25.4, 3.4)
+   2026-07-15 L3 fcst tmax 35.7 tmin 28.1 rain 0.2 | truth (36.3, 25.4, 3.4)
+   2026-07-15 L7 fcst tmax 34.2 tmin 26.2 rain 0.7 | truth (36.3, 25.4, 3.4)
+   2026-08-20 L1 fcst tmax 33.0 tmin 26.8 rain 3.1 | truth (33.4, 26.8, 4.5)
+   2026-08-20 L3 fcst tmax 31.7 tmin 25.4 rain 10.1 | truth (33.4, 26.8, 4.5)
+   2026-08-20 L7 fcst tmax 30.3 tmin 25.2 rain 17.5 | truth (33.4, 26.8, 4.5)
+   2026-10-10 L1 fcst tmax 31.9 tmin 22.3 rain 0.0 | truth (33.2, 23.4, 0.2)
+   2026-10-10 L3 fcst tmax 31.1 tmin 22.0 rain 0.0 | truth (33.2, 23.4, 0.2)
+   2026-10-10 L7 fcst tmax 30.0 tmin 22.1 rain 0.5 | truth (33.2, 23.4, 0.2)
+   2026-12-10 L1 fcst tmax 23.8 tmin 14.1 rain 0.0 | truth (24.0, 13.3, 0.0)
+   2026-12-10 L3 fcst tmax 23.7 tmin 14.3 rain 0.0 | truth (24.0, 13.3, 0.0)
+   2026-12-10 L7 fcst tmax 21.6 tmin 13.2 rain 0.0 | truth (24.0, 13.3, 0.0)
+fc_now daily time ['2026-12-15', '2026-12-16', '2026-12-17'] ecmwf tmax [19.3, 19.9, 19.9, 19.5, 21.1, 21.2, 22.9, 22.5, 23.2, 24.3]
+prev_h_future range 2026-12-14 2026-12-24
+  future prev_day1 tmax on 2026-12-16 = 20.0 (fc_now ecmwf 19.9)
+  future prev_day2 tmax on 2026-12-16 = 20.0 (fc_now ecmwf 19.9)
+  future prev_day1 tmax on 2026-12-17 = 20.0 (fc_now ecmwf 19.9)
+  future prev_day2 tmax on 2026-12-17 = 20.0 (fc_now ecmwf 19.9)
+prev_h_1c_30d n time 720
+  META 2026-12-16 ecmwf_ifs025 forecastAPI(day N)= 19.9  prev_day1= 20.0  prev_day2= 20.0
+  META 2026-12-16 gfs_seamless forecastAPI(day N)= 21.8  prev_day1= 21.7  prev_day2= 22.0
+  META 2026-12-16 gem_seamless forecastAPI(day N)= 19.2  prev_day1= 19.2  prev_day2= 18.4
+  META 2026-12-17 ecmwf_ifs025 forecastAPI(day N)= 19.9  prev_day1= 20.0  prev_day2= 20.0
+  META 2026-12-17 gfs_seamless forecastAPI(day N)= 22.4  prev_day1= 22.3  prev_day2= 22.3
+  META 2026-12-17 gem_seamless forecastAPI(day N)= 18.7  prev_day1= 18.7  prev_day2= 18.7
