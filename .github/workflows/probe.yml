@@ -1,0 +1,76 @@
+name: probe
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/probe.yml"
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe
+        run: |
+          mkdir -p /tmp/p
+          fetch() { curl -sS -m 240 -o "/tmp/p/$1.json" -w "$1 http=%{http_code} bytes=%{size_download} time=%{time_total}\n" "$2"; }
+          fetch fc11 "https://api.open-meteo.com/v1/forecast?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&models=ecmwf_ifs025,ecmwf_aifs025_single,gfs_seamless,icon_seamless,jma_seamless,gem_seamless,meteofrance_seamless,ukmo_seamless,knmi_seamless&forecast_days=11&timezone=Asia%2FKolkata"
+          fetch ens13 "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&models=ecmwf_ifs025&forecast_days=11&timezone=Asia%2FKolkata"
+          fetch prev90 "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139,19.076&longitude=77.209,72.8777&hourly=temperature_2m_previous_day1,temperature_2m_previous_day2,temperature_2m_previous_day3,temperature_2m_previous_day4,temperature_2m_previous_day5,temperature_2m_previous_day6,temperature_2m_previous_day7,precipitation_previous_day1,precipitation_previous_day2,precipitation_previous_day3,precipitation_previous_day4,precipitation_previous_day5,precipitation_previous_day6,precipitation_previous_day7&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&past_days=92&forecast_days=0&timezone=Asia%2FKolkata"
+          fetch arch30 "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139,19.076&longitude=77.209,72.8777&start_date=1996-01-01&end_date=2025-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata"
+          fetch arch90 "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139,19.076&longitude=77.209,72.8777&start_date=2026-09-14&end_date=2026-12-14&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&timezone=Asia%2FKolkata"
+          python3 - <<'PY'
+          import json, os
+          def load(n):
+              try: return json.load(open('/tmp/p/%s.json'%n))
+              except Exception as e: return {'PARSE_ERROR': str(e)}
+          d = load('fc11')
+          print('fc11 type', type(d).__name__, 'len', len(d) if isinstance(d,list) else '-')
+          if isinstance(d, list):
+              d0 = d[0]
+              print(' loc0 lat/lon', d0.get('latitude'), d0.get('longitude'), 'daily time n', len(d0['daily']['time']), d0['daily']['time'][0], d0['daily']['time'][-1])
+              for m in ['ecmwf_ifs025','ecmwf_aifs025_single','gfs_seamless','icon_seamless','jma_seamless','gem_seamless','meteofrance_seamless','ukmo_seamless','knmi_seamless']:
+                  k = 'temperature_2m_max_'+m
+                  v = d0['daily'].get(k)
+                  if v is None: print('  ', m, 'MISSING'); continue
+                  nn = [i for i,x in enumerate(v) if x is not None]
+                  print('  ', m, 'nonnull idx', nn[:1], nn[-1:], 'n', len(nn), 'last', v[-1])
+              print('  location_id list', [x.get('location_id') for x in d])
+          e = load('ens13')
+          print('ens13 type', type(e).__name__, 'len', len(e) if isinstance(e,list) else '-')
+          if isinstance(e, list):
+              e0 = e[0]
+              kk = list(e0['daily'].keys())
+              print(' n vars', len(kk), 'time n', len(e0['daily']['time']), e0['daily']['time'][0], e0['daily']['time'][-1])
+              memkeys = [k for k in kk if k.endswith('member50')]
+              print(' member50 keys', memkeys)
+              tm = [k for k in kk if k.startswith('temperature_2m_max')]
+              print(' tmax n keys', len(tm), 'member01 last vals', e0['daily'].get('temperature_2m_max_member01')[-3:], 'member50 last', e0['daily'].get('temperature_2m_max_member50')[-3:])
+              print(' loc ids', [x.get('location_id') for x in e])
+          p = load('prev90')
+          print('prev90 type', type(p).__name__, 'len', len(p) if isinstance(p,list) else '-')
+          if isinstance(p, list):
+              p0 = p[0]; t = p0['hourly']['time']
+              print(' n vars', len(p0['hourly']), 'time n', len(t), t[0], t[-1])
+              k = 'temperature_2m_previous_day1_ecmwf_ifs025'; v = p0['hourly'][k]
+              print(' ', k, 'nonnull', sum(1 for x in v if x is not None), 'of', len(v), 'sample', v[:3])
+              v7 = p0['hourly']['temperature_2m_previous_day7_gem_seamless']
+              print(' gem day7 nonnull', sum(1 for x in v7 if x is not None))
+              pr = p0['hourly']['precipitation_previous_day1_ecmwf_ifs025']
+              print(' precip day1 ecmwf sum', round(sum(x for x in pr if x is not None),1))
+              print(' loc ids', [x.get('location_id') for x in p])
+          if isinstance(p, dict): print(' prev90 err', p.get('reason'))
+          a = load('arch30')
+          print('arch30 type', type(a).__name__)
+          if isinstance(a, list):
+              a0 = a[0]
+              print(' n days', len(a0['daily']['time']), a0['daily']['time'][0], a0['daily']['time'][-1], 'tmax nonnull', sum(1 for x in a0['daily']['temperature_2m_max'] if x is not None))
+              print(' loc ids', [x.get('location_id') for x in a])
+          if isinstance(a, dict) and 'error' in a: print('  err', a.get('reason'))
+          b = load('arch90')
+          if isinstance(b, list):
+              b0=b[0]; print('arch90 days', len(b0['daily']['time']), b0['daily']['time'][0], b0['daily']['time'][-1], 'tmax last', b0['daily']['temperature_2m_max'][-3:], 'loc ids', [x.get('location_id') for x in b])
+          if isinstance(b, dict): print(' arch90 err', b.get('reason'))
+          PY
