@@ -9,7 +9,7 @@ import type { ConfidenceModelFile, NormalsFile, Snapshot } from "../lib/types";
 import { buildSnapshot, snapshotCitySummaries } from "../lib/assemble";
 
 const ROOT = path.resolve(__dirname, "..");
-const OUT_DIR = path.join(ROOT, "public", "data");
+const OUT_DIR = path.join(ROOT, "data");
 
 function readJson<T>(file: string): T {
   return JSON.parse(fs.readFileSync(path.join(OUT_DIR, file), "utf8")) as T;

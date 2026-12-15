@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
-const OUT_DATA = path.join(ROOT, "public", "data");
+const OUT_DATA = path.join(ROOT, "data");
 
 const TIMEZONE = "Asia/Kolkata";
 const CORE_MODELS = ["ecmwf_ifs025", "gfs_seamless", "icon_seamless", "gem_seamless"];
@@ -78,32 +78,41 @@ function chunk(arr, size) {
   return out;
 }
 
-function dailyFromHourly(hourly, key, date) {
+function buildHourIndex(hourly) {
+  const idx = new Map();
   const t = hourly.time;
+  for (let i = 0; i < t.length; i++) {
+    const d = t[i].slice(0, 10);
+    let arr = idx.get(d);
+    if (!arr) {
+      arr = [];
+      idx.set(d, arr);
+    }
+    arr.push(i);
+  }
+  return idx;
+}
+
+function dailyFromHourly(hourly, index, key, date) {
+  const ii = index.get(date);
+  if (!ii) return null;
+  const col = hourly[key];
+  if (!col) return null;
   let maxV = null;
   let minV = null;
   let sumP = 0;
-  let countP = 0;
-  let countT = 0;
-  let countSlots = 0;
-  for (let i = 0; i < t.length; i++) {
-    if (t[i].slice(0, 10) !== date) continue;
-    countSlots++;
-    const v = hourly[key]?.[i];
+  let count = 0;
+  for (const i of ii) {
+    const v = col[i];
     if (num(v)) {
-      countT++;
+      count++;
       if (maxV === null || v > maxV) maxV = v;
       if (minV === null || v < minV) minV = v;
       sumP += v;
-      countP++;
     }
   }
-  if (countSlots === 0) return null;
-  return {
-    tmax: countT >= 4 ? maxV : null,
-    tmin: countT >= 4 ? minV : null,
-    precip: countP >= 4 ? sumP : null,
-  };
+  if (count < 4) return null;
+  return { tmax: maxV, tmin: minV, precip: sumP, count, slots: ii.length };
 }
 
 function modelHistoryUrl(city, startDate, endDate) {
@@ -193,6 +202,7 @@ async function main() {
       const city = cities[idx++];
       const hourly = (await getJson(modelHistoryUrl(city, startDate, addDays(endDate, 1)))).hourly;
       if (!hourly || !Array.isArray(hourly.time)) throw new Error(`No previous-runs hourly for ${city.id}`);
+      const hourIndex = buildHourIndex(hourly);
       const cityTmaxErrors = [];
       let cityBust = 0;
       let cityN = 0;
@@ -206,8 +216,8 @@ async function main() {
           for (const m of CORE_MODELS) {
             const kt = `temperature_2m_previous_day${lead}_${m}`;
             const kp = `precipitation_previous_day${lead}_${m}`;
-            const dT = hourly[kt] ? dailyFromHourly(hourly, kt, date) : null;
-            const dP = hourly[kp] ? dailyFromHourly(hourly, kp, date) : null;
+            const dT = hourly[kt] ? dailyFromHourly(hourly, hourIndex, kt, date) : null;
+            const dP = hourly[kp] ? dailyFromHourly(hourly, hourIndex, kp, date) : null;
             if (dT && num(dT.tmax)) {
               tmaxFc.push(dT.tmax);
               const err = dT.tmax - t.tmax;

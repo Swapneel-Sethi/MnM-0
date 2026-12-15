@@ -16,8 +16,7 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
-const OUT_DATA = path.join(ROOT, "public", "data");
-const OUT_NORMALS = OUT_DATA;
+const OUT_DATA = path.join(ROOT, "data");
 
 const TIMEZONE = "Asia/Kolkata";
 const CORE_MODELS = ["ecmwf_ifs025", "gfs_seamless", "icon_seamless", "gem_seamless"];
@@ -206,34 +205,41 @@ async function buildNormals(cities) {
 }
 
 // ---------- training rows ----------
-function dailyFromHourly(hourly, key, date) {
-  // hourly time strings look like 2026-12-10T00:00, local Asia/Kolkata
+function buildHourIndex(hourly) {
+  const idx = new Map();
   const t = hourly.time;
+  for (let i = 0; i < t.length; i++) {
+    const d = t[i].slice(0, 10);
+    let arr = idx.get(d);
+    if (!arr) {
+      arr = [];
+      idx.set(d, arr);
+    }
+    arr.push(i);
+  }
+  return idx;
+}
+
+function dailyFromHourly(hourly, index, key, date) {
+  const ii = index.get(date);
+  if (!ii) return null;
+  const col = hourly[key];
+  if (!col) return null;
   let maxV = null;
   let minV = null;
   let sumP = 0;
-  let countP = 0;
-  let countT = 0;
-  let countSlots = 0;
-  for (let i = 0; i < t.length; i++) {
-    if (t[i].slice(0, 10) !== date) continue;
-    countSlots++;
-    const v = hourly[key]?.[i];
+  let count = 0;
+  for (const i of ii) {
+    const v = col[i];
     if (num(v)) {
-      countT++;
+      count++;
       if (maxV === null || v > maxV) maxV = v;
       if (minV === null || v < minV) minV = v;
       sumP += v;
-      countP++;
     }
   }
-  if (countSlots === 0) return null;
-  return {
-    tmax: countT >= 4 ? maxV : null,
-    tmin: countT >= 4 ? minV : null,
-    precip: countP >= 4 ? sumP : null,
-    slots: countSlots,
-  };
+  if (count < 4) return null;
+  return { tmax: maxV, tmin: minV, precip: sumP, count, slots: ii.length };
 }
 
 async function loadCityHistory(city, startDate, endDate) {
@@ -282,6 +288,7 @@ async function loadTruth(cities, startDate, endDate) {
 
 function buildRows(city, hourly, truthCity, normalsCity, dates) {
   const rows = [];
+  const hourIndex = buildHourIndex(hourly);
   // First pass: consensus per date and lead (mean of core models, missing models skipped)
   const perDate = [];
   for (const date of dates) {
@@ -294,12 +301,12 @@ function buildRows(city, hourly, truthCity, normalsCity, dates) {
         const kt = `temperature_2m_previous_day${lead}_${m}`;
         const kp = `precipitation_previous_day${lead}_${m}`;
         if (hourly[kt]) {
-          const d = dailyFromHourly(hourly, kt, date);
+          const d = dailyFromHourly(hourly, hourIndex, kt, date);
           if (d && num(d.tmax)) tmaxVals.push(d.tmax);
           if (d && num(d.tmin)) tminVals.push(d.tmin);
         }
         if (hourly[kp]) {
-          const dp = dailyFromHourly(hourly, kp, date);
+          const dp = dailyFromHourly(hourly, hourIndex, kp, date);
           if (dp && num(dp.precip)) precipVals.push(dp.precip);
         }
       }
@@ -574,12 +581,11 @@ async function main() {
   const normalsStart = "1996-01-01";
   const normalsEnd = "2025-12-31";
   const normals = await buildNormals(cities);
-  fs.mkdirSync(OUT_NORMALS, { recursive: true });
   fs.writeFileSync(
-    path.join(OUT_NORMALS, "normals.json"),
+    path.join(OUT_DATA, "normals.json"),
     JSON.stringify({ generatedAt: new Date().toISOString(), windowStart: normalsStart, windowEnd: normalsEnd, cities: normals }),
   );
-  console.log(`[normals] written ${path.join(OUT_NORMALS, "normals.json")}`);
+  console.log(`[normals] written ${path.join(OUT_DATA, "normals.json")}`);
 
   const truth = await loadTruth(cities, startDate, endDate);
   const dates = [];
