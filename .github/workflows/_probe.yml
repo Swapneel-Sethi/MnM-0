@@ -1,8 +1,25 @@
 name: probe
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/_probe.yml"
 jobs:
-  noop:
+  probe:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - run: echo ok
+      - name: Probe Open Meteo endpoints
+        run: |
+          echo "--- forecast multi model ---"
+          curl -sS -m 30 -o /tmp/f.json -w "http=%{http_code} bytes=%{size_download}\n" "https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.2090&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&models=ecmwf_ifs025,gfs_seamless&forecast_days=2&timezone=Asia%2FKolkata"
+          head -c 300 /tmp/f.json; echo
+          echo "--- previous runs hourly 3 ---"
+          curl -sS -m 30 -o /tmp/p.json -w "http=%{http_code} bytes=%{size_download}\n" "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.2090&hourly=temperature_2m_previous_day1,precipitation_previous_day1&models=ecmwf_ifs025,gfs_seamless&start_date=2026-11-01&end_date=2026-11-02&timezone=Asia%2FKolkata&temporal_resolution=hourly_3"
+          head -c 300 /tmp/p.json; echo
+          echo "--- archive ---"
+          curl -sS -m 30 -o /tmp/a.json -w "http=%{http_code} bytes=%{size_download}\n" "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139&longitude=77.2090&start_date=2026-12-01&end_date=2026-12-03&daily=temperature_2m_max,precipitation_sum&timezone=Asia%2FKolkata"
+          head -c 300 /tmp/a.json; echo
+          echo "--- ensemble ---"
+          curl -sS -m 30 -o /tmp/e.json -w "http=%{http_code} bytes=%{size_download}\n" "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=28.6139&longitude=77.2090&daily=temperature_2m_max&models=ecmwf_ifs025&forecast_days=2&timezone=Asia%2FKolkata"
+          head -c 300 /tmp/e.json; echo
