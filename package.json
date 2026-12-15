@@ -10,8 +10,6 @@
     "test": "node scripts/test/selftest.mjs",
     "calibrate": "node scripts/calibrate.mjs",
     "verify": "node scripts/verify.mjs",
-    "refresh": "node scripts/refresh.mjs",
-    "pipeline": "node scripts/run-pipeline.mjs",
     "refresh:ts": "tsx scripts/refresh.ts"
   },
   "dependencies": {
