@@ -9,39 +9,87 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Probe headers
+      - name: Probe costs
         run: |
-          mkdir -p /tmp/p
           out=/tmp/out.txt; : > $out
           hit() {
             name="$1"; url="$2"
             code=$(curl -sS -m 240 -D /tmp/h.txt -o /tmp/b.json -w "%{http_code}" "$url")
-            echo "== $name http=$code bytes=$(wc -c < /tmp/b.json)" >> $out
-            grep -i -E "x-ratelimit|retry-after" /tmp/h.txt | tr -d '\r' | sed 's/^/   /' >> $out
-            head -c 160 /tmp/b.json >> $out; echo >> $out
-            sleep 3
+            cost=$(grep -i "x-ratelimit-cost" /tmp/h.txt | tr -d '\r' | awk '{print $2}')
+            rem=$(grep -i "x-ratelimit-remaining" /tmp/h.txt | tr -d '\r' | awk '{print $2}')
+            echo "== $name http=$code bytes=$(wc -c < /tmp/b.json) cost=$cost remaining=$rem" >> $out
+            head -c 140 /tmp/b.json >> $out; echo >> $out
+            sleep 4
           }
-          hit arch_1loc_30y "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139&longitude=77.209&start_date=1996-01-01&end_date=2025-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata"
-          hit arch_3loc_30y "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139,19.076,22.5726&longitude=77.209,72.8777,88.3639&start_date=1996-01-01&end_date=2025-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata"
-          hit arch_3loc_10y "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139,19.076,22.5726&longitude=77.209,72.8777,88.3639&start_date=2016-01-01&end_date=2025-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata"
-          VARS=""
-          for l in 1 2 3 4 5 6 7; do VARS="$VARS,temperature_2m_previous_day$l,precipitation_previous_day$l"; done
-          VARS="${VARS#,}"
-          hit prev_1loc_120d "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=$VARS&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&start_date=2026-08-16&end_date=2026-12-14&timezone=Asia%2FKolkata&temporal_resolution=hourly_3"
-          hit prev_1loc_30d "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=$VARS&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&start_date=2026-11-15&end_date=2026-12-14&timezone=Asia%2FKolkata&temporal_resolution=hourly_3"
-          hit prev_1loc_60d "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=$VARS&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&start_date=2026-10-16&end_date=2026-12-14&timezone=Asia%2FKolkata&temporal_resolution=hourly_3"
-          hit fc_13loc_11d "https://api.open-meteo.com/v1/forecast?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless,ecmwf_aifs025_single,jma_seamless,meteofrance_seamless,ukmo_seamless,knmi_seamless&forecast_days=11&timezone=Asia%2FKolkata"
-          hit ens_13loc_11d "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&models=ecmwf_ifs025&forecast_days=11&timezone=Asia%2FKolkata"
+          VARS56=""
+          for l in 1 2 3 4 5 6 7; do VARS56="$VARS56,temperature_2m_previous_day$l,precipitation_previous_day$l"; done
+          VARS56="${VARS56#,}"
+          VARS40=""
+          for l in 1 2 3 5 7; do VARS40="$VARS40,temperature_2m_previous_day$l,precipitation_previous_day$l"; done
+          VARS40="${VARS40#,}"
+          hit prev_h3_1c_30d_56 "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=$VARS56&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&start_date=2026-11-15&end_date=2026-12-14&timezone=Asia%2FKolkata&temporal_resolution=hourly_3"
+          hit prev_h6_1c_30d_56 "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=$VARS56&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&start_date=2026-11-15&end_date=2026-12-14&timezone=Asia%2FKolkata&temporal_resolution=hourly_6"
+          hit prev_h3_1c_30d_40 "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=$VARS40&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&start_date=2026-11-15&end_date=2026-12-14&timezone=Asia%2FKolkata&temporal_resolution=hourly_3"
+          hit prev_h3_1c_120d_56 "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=$VARS56&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&start_date=2026-08-16&end_date=2026-12-14&timezone=Asia%2FKolkata&temporal_resolution=hourly_3"
+          hit prev_h3_1c_past4 "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=$VARS56&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&past_days=4&forecast_days=0&timezone=Asia%2FKolkata&temporal_resolution=hourly_3"
+          hit histfc_daily_1c_120d_4m "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&start_date=2026-08-16&end_date=2026-12-14&timezone=Asia%2FKolkata"
+          hit histfc_daily_1c_400d_4m "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&start_date=2025-08-16&end_date=2026-12-14&timezone=Asia%2FKolkata"
+          hit archive_52c_120d "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&start_date=2026-08-16&end_date=2026-12-14&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata"
+          hit archive_10y_1c "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139&longitude=77.209&start_date=2016-01-01&end_date=2025-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata"
+          hit archive_5y_1c "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139&longitude=77.209&start_date=2021-01-01&end_date=2025-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata"
+          hit prev_h3_13c_past4 "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&hourly=$VARS56&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&past_days=4&forecast_days=0&timezone=Asia%2FKolkata&temporal_resolution=hourly_3"
+          python3 - <<'PY' >> $out
+          import json
+          for n in ['prev_h6_1c_30d_56','histfc_daily_1c_120d_4m','histfc_daily_1c_400d_4m']:
+              try:
+                  d=json.load(open('/tmp/%s.json'%n)) if False else None
+              except Exception as e:
+                  pass
+          PY
           cat $out
+      - name: Also inspect a few payload shapes
+        run: |
+          out=/tmp/out2.txt; : > $out2.txt
+          curl -sS -m 240 -o /tmp/h6.json "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=temperature_2m_previous_day1,precipitation_previous_day1,precipitation_previous_day7&models=ecmwf_ifs025,icon_seamless&start_date=2026-12-10&end_date=2026-12-12&timezone=Asia%2FKolkata&temporal_resolution=hourly_6"
+          curl -sS -m 240 -o /tmp/hfc.json "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&start_date=2026-12-05&end_date=2026-12-08&timezone=Asia%2FKolkata"
+          curl -sS -m 240 -o /tmp/arc.json "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139&longitude=77.209&start_date=2026-12-05&end_date=2026-12-08&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata"
+          python3 - <<'PY' >> $out2.txt
+          import json
+          try:
+              d=json.load(open('/tmp/h6.json'))
+              h=d.get('hourly',{})
+              print('h6 keys', list(h.keys())[:8], 'err', d.get('reason'))
+              if 'time' in h:
+                  print('h6 times', h['time'][:8], 'n', len(h['time']))
+                  for k in list(h.keys())[1:3]:
+                      print('  ', k, h[k][:12])
+          except Exception as e: print('h6 parse fail', e)
+          try:
+              d=json.load(open('/tmp/hfc.json'))
+              dd=d.get('daily',{})
+              print('histfc keys', list(dd.keys()), 'err', d.get('reason'))
+              if 'time' in dd:
+                  print('histfc ecmwf tmax', dd.get('temperature_2m_max_ecmwf_ifs025'))
+                  print('histfc gfs tmax', dd.get('temperature_2m_max_gfs_seamless'))
+                  print('histfc icon tmax', dd.get('temperature_2m_max_icon_seamless'))
+                  print('histfc gem tmax', dd.get('temperature_2m_max_gem_seamless'))
+                  print('histfc ecmwf precip', dd.get('precipitation_sum_ecmwf_ifs025'))
+          except Exception as e: print('histfc parse fail', e)
+          try:
+              d=json.load(open('/tmp/arc.json'))
+              dd=d.get('daily',{})
+              print('archive tmax', dd.get('temperature_2m_max'), 'precip', dd.get('precipitation_sum'))
+          except Exception as e: print('arc parse fail', e)
+          cat $out2.txt
       - name: Commit probe output
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p .ci && cp /tmp/out.txt .ci/probe-costs.txt
-          git add -f .ci/probe-costs.txt
-          git commit -m "chore(ci): probe rate limit costs" || echo "no change"
+          mkdir -p .ci && cp /tmp/out.txt .ci/probe-costs2.txt && cp /tmp/out2.txt .ci/probe-shapes2.txt
+          git add -f .ci/probe-costs2.txt .ci/probe-shapes2.txt
+          git commit -m "chore(ci): probe rate limit costs 2" || echo "no change"
           git pull --rebase -q || true
           git push || true
