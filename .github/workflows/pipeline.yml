@@ -7,6 +7,16 @@ on:
         description: "Retrain calibration and normals first"
         type: boolean
         default: false
+  push:
+    branches:
+      - main
+      - "arena/**"
+    paths:
+      - "data/**"
+      - "scripts/**"
+      - "lib/**"
+      - "package.json"
+      - ".github/workflows/pipeline.yml"
   schedule:
     - cron: "30 4 * * *"
 
