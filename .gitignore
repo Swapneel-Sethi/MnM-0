@@ -9,3 +9,6 @@ build
 .vercel
 next-env.d.ts
 tsconfig.tsbuildinfo
+.local-test
+probe-out
+probe-summary.txt

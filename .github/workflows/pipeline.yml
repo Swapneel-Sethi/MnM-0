@@ -12,7 +12,6 @@ on:
       - main
       - "arena/**"
     paths:
-      - "data/**"
       - "scripts/**"
       - "lib/**"
       - "package.json"
@@ -29,6 +28,7 @@ concurrency:
 
 jobs:
   refresh:
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

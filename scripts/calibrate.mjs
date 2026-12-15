@@ -416,7 +416,9 @@ function trainLogistic(X, y, { l2 = 1.0, epochs = 600, lr = 0.15 } = {}) {
 }
 
 function aucScore(scores, labels) {
-  const pairs = scores.map((s, i) => [s, labels[i]]).sort((a, b) => a[0] - b[0]);
+  const pairs = scores
+    .map((s, i) => [Number.isFinite(s) ? s : 0.5, labels[i]])
+    .sort((a, b) => a[0] - b[0]);
   let pos = 0;
   let neg = 0;
   for (const [, l] of pairs) l === 1 ? pos++ : neg++;
@@ -439,10 +441,15 @@ function evaluate(target, model, rows, threshold, means, stds) {
   const leads = [];
   for (const row of rows) {
     if (!validFor(target, row)) continue;
-    const x = featureVector(target, row).map((v, j) => (v - means[j]) / stds[j]);
+    const x = featureVector(target, row).map((v, j) => {
+      const sd = stds[j] || 1;
+      const z = (v - means[j]) / sd;
+      return Number.isFinite(z) ? Math.max(-6, Math.min(6, z)) : 0;
+    });
     let z = model.b;
     for (let j = 0; j < x.length; j++) z += model.w[j] * x[j];
-    preds.push(sigmoid(z));
+    const p = sigmoid(z);
+    preds.push(Number.isFinite(p) ? p : 0.5);
     labels.push(labelFor(target, row, threshold));
     leads.push(row.lead);
   }
@@ -527,7 +534,12 @@ function fitAndEvaluate(target, rows, threshold) {
   const d = Xraw[0].length;
   const means = Array.from({ length: d }, (_, j) => mean(Xraw.map((x) => x[j])) ?? 0);
   const stds = Array.from({ length: d }, (_, j) => stdev(Xraw.map((x) => x[j])) ?? 1);
-  const X = Xraw.map((x) => x.map((v, j) => (v - means[j]) / (stds[j] || 1)));
+  const X = Xraw.map((x) =>
+    x.map((v, j) => {
+      const z = (v - means[j]) / (stds[j] || 1);
+      return Number.isFinite(z) ? Math.max(-6, Math.min(6, z)) : 0;
+    }),
+  );
   const y = train.map((r) => labelFor(target, r, threshold));
   const model = trainLogistic(X, y, { l2: 1.0, epochs: 900, lr: 0.2 });
   const metrics = evaluate(target, model, test, threshold, means, stds);
@@ -581,6 +593,7 @@ async function main() {
   const normalsStart = "1996-01-01";
   const normalsEnd = "2025-12-31";
   const normals = await buildNormals(cities);
+  fs.mkdirSync(OUT_DATA, { recursive: true });
   fs.writeFileSync(
     path.join(OUT_DATA, "normals.json"),
     JSON.stringify({ generatedAt: new Date().toISOString(), windowStart: normalsStart, windowEnd: normalsEnd, cities: normals }),
