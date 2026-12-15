@@ -12,3 +12,4 @@ tsconfig.tsbuildinfo
 .local-test
 probe-out
 probe-summary.txt
+.ci
