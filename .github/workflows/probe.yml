@@ -23,22 +23,22 @@ jobs:
             echo "== $name http=$code bytes=$(wc -c < /tmp/b.json) cost=$cost remaining=$rem" >> $out
             sleep 5
           }
-          V3=""
-          for l in 1 2 3 4 5 6 7; do V3="$V3,temperature_2m_previous_day$l,precipitation_previous_day$l"; done
-          V3="${V3#,}"
-          hit prev_h3_1c_60d_3m "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=$V3&models=ecmwf_ifs025,gfs_seamless,gem_seamless&start_date=2026-10-15&end_date=2026-12-13&timezone=Asia%2FKolkata&temporal_resolution=hourly_3"
-          hit archive_1c_3y "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139&longitude=77.209&start_date=2023-01-01&end_date=2025-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata"
-          hit archive_13c_23d "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&start_date=2026-11-21&end_date=2026-12-13&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata"
-          hit fc_13c_11d_9m "https://api.open-meteo.com/v1/forecast?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&models=ecmwf_ifs025,gfs_seamless,gem_seamless,ecmwf_aifs025_single,icon_seamless,jma_seamless,meteofrance_seamless,ukmo_seamless,knmi_seamless&forecast_days=11&timezone=Asia%2FKolkata"
-          hit ens_13c_11d "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&daily=temperature_2m_max,precipitation_sum&models=ecmwf_ifs025&forecast_days=11&timezone=Asia%2FKolkata"
-          hit ens_13c_11d_2var "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&daily=temperature_2m_min&models=ecmwf_ifs025&forecast_days=11&timezone=Asia%2FKolkata"
+          V1=""
+          for l in 1 2 3 4 5 6 7; do V1="$V1,temperature_2m_previous_day$l,precipitation_previous_day$l"; done
+          V1="${V1#,}"
+          hit prev_h1_1c_30d_3m "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=$V1&models=ecmwf_ifs025,gfs_seamless,gem_seamless&start_date=2026-11-14&end_date=2026-12-13&timezone=Asia%2FKolkata"
+          hit prev_h3_1c_30d_3m "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=$V1&models=ecmwf_ifs025,gfs_seamless,gem_seamless&start_date=2026-11-14&end_date=2026-12-13&timezone=Asia%2FKolkata&temporal_resolution=hourly_3"
+          hit prev_h6_1c_30d_3m "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=$V1&models=ecmwf_ifs025,gfs_seamless,gem_seamless&start_date=2026-11-14&end_date=2026-12-13&timezone=Asia%2FKolkata&temporal_resolution=hourly_6"
+          hit fc_52c_probe_cost_model "https://api.open-meteo.com/v1/forecast?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&models=ecmwf_ifs025,ecmwf_aifs025_single,gfs_seamless,icon_seamless,jma_seamless,gem_seamless,meteofrance_seamless,ukmo_seamless,knmi_seamless&forecast_days=11&timezone=Asia%2FKolkata"
+          hit ens_6c_11d_1var "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867&daily=temperature_2m_max&models=ecmwf_ifs025&forecast_days=11&timezone=Asia%2FKolkata"
+          hit histfc_1c_120d_4m "https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&models=ecmwf_ifs025,ecmwf_aifs025_single,gfs_seamless,icon_seamless,jma_seamless,gem_seamless,meteofrance_seamless,ukmo_seamless&start_date=2026-08-16&end_date=2026-12-13&timezone=Asia%2FKolkata"
           cat $out
       - name: Commit probe output
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mkdir -p .ci && cp /tmp/out.txt .ci/probe-costs3.txt
-          git add -f .ci/probe-costs3.txt
-          git commit -m "chore(ci): probe rate limit costs 3" || echo "no change"
+          mkdir -p .ci && cp /tmp/out.txt .ci/probe-costs4.txt
+          git add -f .ci/probe-costs4.txt
+          git commit -m "chore(ci): probe resolution costs" || echo "no change"
           git pull --rebase -q || true
           git push || true
