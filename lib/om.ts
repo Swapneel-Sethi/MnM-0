@@ -41,8 +41,7 @@ export function previousRunsUrl(cities: City[], pastDays: number, leads = [1, 2,
   return (
     `https://previous-runs-api.open-meteo.com/v1/forecast?${latLon(cities)}` +
     `&hourly=${vars.join(",")}&models=${CORE_MODEL_IDS.join(",")}` +
-    `&past_days=${pastDays}&forecast_days=0&timezone=${encodeURIComponent(TIMEZONE)}` +
-    `&temporal_resolution=hourly_3`
+    `&past_days=${pastDays}&forecast_days=0&timezone=${encodeURIComponent(TIMEZONE)}&temporal_resolution=hourly`
   );
 }
 

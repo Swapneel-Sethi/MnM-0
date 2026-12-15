@@ -13,4 +13,3 @@ tsconfig.tsbuildinfo
 probe-out
 probe-summary.txt
 .ci
-data/

@@ -121,7 +121,7 @@ export default function Dashboard({ snapshot, calibration, initialCityId }: Dash
           <div className="banner-copy">
             <span className="label">No snapshot yet</span>
             <h1 className="hero-display">Forecast data has not been generated</h1>
-            <p>The pipeline fills data/snapshot.json from live Open-Meteo endpoints. Run npm run pipeline to build it.</p>
+            <p>The daily pipeline fills the snapshot from live Open Meteo endpoints. Use the pipeline workflow to rebuild it.</p>
           </div>
         </div>
       </div>

@@ -224,17 +224,17 @@ export default function MethodView({ calibration, snapshot }: MethodViewProps) {
           </li>
           <li>
             NCMRWF NEPS and IMD operational grids are not public. bustcast therefore uses the same class of operational global
-            models through the Open-Meteo aggregation layer. In production the fetch URLs are a single configuration point and can
+            models through the Open Meteo aggregation layer. In production the fetch URLs are a single configuration point and can
             be pointed at NCMRWF endpoints.
           </li>
           <li>
-            Open-Meteo free tier limits are up to 10,000 weighted calls per day. The pipeline paces itself and refreshes the
+            Open Meteo free tier limits are up to 10,000 weighted calls per day. The pipeline paces itself and refreshes the
             snapshot once per day from GitHub Actions, so the website serves static JSON and never calls a weather API on page
             load.
           </li>
           <li>
             The data pipeline uses zero synthetic values. Calibration, verification and snapshot files are produced only from live
-            and archived Open-Meteo responses.
+            and archived Open Meteo responses.
           </li>
           <li>Not an official government forecast. Use it alongside IMD and NCMRWF bulletins.</li>
         </ul>

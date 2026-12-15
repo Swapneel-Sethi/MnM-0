@@ -34,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <footer className="footer">
             <span className="legal">
               bustcast follows the SIH 2026 problem statement SIH26079 from the Ministry of Earth Sciences and NCMRWF.
-              Forecast fields come from the Open-Meteo aggregation layer, covering operational global models. India
+              Forecast fields come from the Open Meteo aggregation layer, covering operational global models. India
               boundary data from vardhan-maps, (c) OpenStreetMap contributors, ODbL 1.0.
             </span>
             <span className="legal">Not an official government forecast. Use alongside IMD and NCMRWF bulletins.</span>

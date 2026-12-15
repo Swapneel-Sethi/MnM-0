@@ -16,8 +16,8 @@ const TIMEZONE = "Asia/Kolkata";
 const CORE_MODELS = ["ecmwf_ifs025", "gfs_seamless", "icon_seamless", "gem_seamless"];
 const MODEL_LABELS = { ecmwf_ifs025: "ECMWF IFS", gfs_seamless: "GFS", icon_seamless: "ICON", gem_seamless: "GEM" };
 const DAYS_BACK = 21;
-const THRESHOLD_TEMP = 4.0;
-const THRESHOLD_TMIN = 1.5;
+const THRESHOLD_TEMP = 2.0;
+const THRESHOLD_TMIN = 2.0;
 const THRESHOLD_RAIN = 8.0;
 
 function readCities() {
@@ -105,7 +105,7 @@ function modelHistoryUrl(city, startDate, endDate) {
   return (
     `https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}` +
     `&hourly=${vars.join(",")}&models=${CORE_MODELS.join(",")}&start_date=${startDate}&end_date=${endDate}` +
-    `&timezone=${encodeURIComponent(TIMEZONE)}&temporal_resolution=hourly_3`
+    `&timezone=${encodeURIComponent(TIMEZONE)}&temporal_resolution=hourly`
   );
 }
 

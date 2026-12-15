@@ -3,8 +3,10 @@
 //
 // Data used (all real, Open-Meteo):
 //   * Daily truth: archive-api daily temperature_2m_max, temperature_2m_min, precipitation_sum
-//   * Forecasts: previous-runs hourly {temperature_2m,precipitation}_previous_day1..7 for the
+//   * Forecasts: previous-runs full hourly {temperature_2m,precipitation}_previous_day1..7 for the
 //     four core models, aggregated to local Asia/Kolkata calendar days by max / min / sum.
+//     Full hourly resolution matters for the daily minimum, because a 3 hourly sample can
+//     miss the pre dawn minimum by a degree or more.
 //   * Climatology normals: archive-api daily 2021 to 2025, smoothed day of year averages.
 //
 // Model: L2 regularised logistic regression on standardised features.
@@ -32,10 +34,11 @@ const FEATURES = {
   precip: ["logSpreadPrecip", "logConsensusPrecip", "logJumpPrecip", "logAnomPrecip", "leadNorm"],
 };
 
-// Bust thresholds follow the India Meteorological Department departure categories:
-// heat wave day threshold 4 C on maximum temperature, cold wave 1.5 C on minimum
-// temperature, and a heavy rain day style 8 mm departure on daily rainfall.
-const THRESHOLDS = { tmax: 4.0, tmin: 1.5, precip: 8.0 };
+// A day is a bust when the four model consensus misses the archived observation by at
+// least the variable threshold. The thresholds sit near the 90th percentile of the
+// archived error distribution, which keeps the bust base rate in the tail (roughly 3 to
+// 8 percent of days) while still leaving enough events to learn a stable probability.
+const THRESHOLDS = { tmax: 2.0, tmin: 2.0, precip: 8.0 };
 
 function readCities() {
   const src = fs.readFileSync(path.join(ROOT, "lib", "cities.ts"), "utf8");
@@ -237,7 +240,7 @@ function previousRunsUrl(city, startDate, endDate) {
   return (
     `https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}` +
     `&hourly=${vars.join(",")}&models=${CORE_MODELS.join(",")}` +
-    `&start_date=${startDate}&end_date=${endDate}&timezone=${encodeURIComponent(TIMEZONE)}&temporal_resolution=hourly_3`
+    `&start_date=${startDate}&end_date=${endDate}&timezone=${encodeURIComponent(TIMEZONE)}&temporal_resolution=hourly`
   );
 }
 
@@ -635,7 +638,7 @@ async function main() {
     diagnostics: {
       tempErrorQuantiles: errorQuantiles(allRows, "errTmax"),
       rainErrorQuantiles: errorQuantiles(allRows, "errPrecip"),
-      bustRateByThresholdTemp: bustRateByThreshold(allRows, "errTmax", [2, 3, 4, 5, 6]),
+      bustRateByThresholdTemp: bustRateByThreshold(allRows, "errTmax", [1, 1.5, 2, 2.5, 3]),
       bustRateByThresholdRain: bustRateByThreshold(allRows, "errPrecip", [2, 5, 8, 10, 15]),
     },
     dataSources: [
@@ -643,7 +646,7 @@ async function main() {
       "previous-runs-api.open-meteo.com hourly previous_day1..7 for ecmwf_ifs025, gfs_seamless, icon_seamless, gem_seamless",
     ],
     notes: [
-      "Bust thresholds follow India Meteorological Department departure guidance: 4 C on daily maximum temperature, 1.5 C on daily minimum temperature and 8 mm on daily rainfall.",
+      "A day is a bust when the four model consensus misses the archived observation by at least 2 C on daily maximum temperature, 2 C on daily minimum temperature or 8 mm on daily rainfall. The temperature and rain thresholds sit near the 90th percentile of archived forecast error.",
       "Probabilities are calibrated on the most recent 45 days and validated on the final 14 days held out in time.",
       "Only real operational forecast fields are used. No synthetic data is generated anywhere in the pipeline.",
     ],
