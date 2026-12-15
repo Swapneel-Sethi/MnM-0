@@ -9,78 +9,71 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Probe
         run: |
           mkdir -p /tmp/p
-          fetch() { curl -sS -m 240 -o "/tmp/p/$1.json" -w "$1 http=%{http_code} bytes=%{size_download} time=%{time_total}\n" "$2"; }
-          fetch fc11 "https://api.open-meteo.com/v1/forecast?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&models=ecmwf_ifs025,ecmwf_aifs025_single,gfs_seamless,icon_seamless,jma_seamless,gem_seamless,meteofrance_seamless,ukmo_seamless,knmi_seamless&forecast_days=11&timezone=Asia%2FKolkata" > /tmp/summary.txt
-          fetch ens13 "https://ensemble-api.open-meteo.com/v1/ensemble?latitude=28.6139,19.076,22.5726,13.0827,12.9716,17.385,23.0225,26.9124,21.1458,25.5941,20.2961,26.1445,31.1048&longitude=77.209,72.8777,88.3639,80.2707,77.5946,78.4867,72.5714,75.7873,79.0882,85.1376,85.8245,91.7362,77.1734&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&models=ecmwf_ifs025&forecast_days=11&timezone=Asia%2FKolkata" >> /tmp/summary.txt
-          fetch prev90 "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139,19.076&longitude=77.209,72.8777&hourly=temperature_2m_previous_day1,temperature_2m_previous_day2,temperature_2m_previous_day3,temperature_2m_previous_day4,temperature_2m_previous_day5,temperature_2m_previous_day6,temperature_2m_previous_day7,precipitation_previous_day1,precipitation_previous_day2,precipitation_previous_day3,precipitation_previous_day4,precipitation_previous_day5,precipitation_previous_day6,precipitation_previous_day7&models=ecmwf_ifs025,gfs_seamless,icon_seamless,gem_seamless&past_days=92&forecast_days=0&timezone=Asia%2FKolkata" >> /tmp/summary.txt
-          fetch arch30 "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139,19.076&longitude=77.209,72.8777&start_date=1996-01-01&end_date=2025-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata" >> /tmp/summary.txt
-          fetch arch90 "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139,19.076&longitude=77.209,72.8777&start_date=2026-09-14&end_date=2026-12-14&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&timezone=Asia%2FKolkata" >> /tmp/summary.txt
+          : > /tmp/summary.txt
+          fetch() { curl -sS -m 300 -o "/tmp/p/$1.json" -w "$1 http=%{http_code} bytes=%{size_download} time=%{time_total}\n" "$2" | tee -a /tmp/summary.txt; }
+          VARS=""
+          for l in 1 2 3 4 5 6 7; do VARS="$VARS,temperature_2m_previous_day$l,precipitation_previous_day$l"; done
+          VARS="${VARS#,}"
+          fetch prev_h_1c_190d "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=$VARS&models=ecmwf_ifs025,gfs_seamless,gem_seamless&start_date=2026-06-01&end_date=2026-12-14&timezone=Asia%2FKolkata"
+          fetch prev_h_1c_30d "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=$VARS&models=ecmwf_ifs025,gfs_seamless,gem_seamless&start_date=2026-11-15&end_date=2026-12-14&timezone=Asia%2FKolkata"
+          fetch prev_h_future "https://previous-runs-api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&hourly=temperature_2m_previous_day1,temperature_2m_previous_day2,precipitation_previous_day1,precipitation_previous_day2&models=ecmwf_ifs025,gfs_seamless,gem_seamless&past_days=1&forecast_days=10&timezone=Asia%2FKolkata"
+          fetch truth_delhi "https://archive-api.open-meteo.com/v1/archive?latitude=28.6139&longitude=77.209&start_date=2026-06-01&end_date=2026-12-14&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata"
+          fetch fc_now "https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.209&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&models=ecmwf_ifs025,gfs_seamless,gem_seamless&forecast_days=10&timezone=Asia%2FKolkata"
           python3 - <<'PY' >> /tmp/summary.txt
-          import json, os
-          def load(n):
-              try: return json.load(open('/tmp/p/%s.json'%n))
-              except Exception as e: return {'PARSE_ERROR': str(e)}
-          d = load('fc11')
-          print('fc11 type', type(d).__name__, 'len', len(d) if isinstance(d,list) else '-')
-          if isinstance(d, list):
-              d0 = d[0]
-              print(' loc0 lat/lon', d0.get('latitude'), d0.get('longitude'), 'daily time n', len(d0['daily']['time']), d0['daily']['time'][0], d0['daily']['time'][-1])
-              for m in ['ecmwf_ifs025','ecmwf_aifs025_single','gfs_seamless','icon_seamless','jma_seamless','gem_seamless','meteofrance_seamless','ukmo_seamless','knmi_seamless']:
-                  k = 'temperature_2m_max_'+m
-                  v = d0['daily'].get(k)
-                  if v is None: print('  ', m, 'MISSING'); continue
-                  nn = [i for i,x in enumerate(v) if x is not None]
-                  print('  ', m, 'nonnull idx', nn[:1], nn[-1:], 'n', len(nn), 'last', v[-1])
-              print('  location_id list', [x.get('location_id') for x in d])
-          e = load('ens13')
-          print('ens13 type', type(e).__name__, 'len', len(e) if isinstance(e,list) else '-')
-          if isinstance(e, list):
-              e0 = e[0]
-              kk = list(e0['daily'].keys())
-              print(' n vars', len(kk), 'time n', len(e0['daily']['time']), e0['daily']['time'][0], e0['daily']['time'][-1])
-              memkeys = [k for k in kk if k.endswith('member50')]
-              print(' member50 keys', memkeys)
-              tm = [k for k in kk if k.startswith('temperature_2m_max')]
-              print(' tmax n keys', len(tm), 'member01 last vals', e0['daily'].get('temperature_2m_max_member01')[-3:], 'member50 last', e0['daily'].get('temperature_2m_max_member50')[-3:])
-              print(' loc ids', [x.get('location_id') for x in e])
-          p = load('prev90')
-          print('prev90 type', type(p).__name__, 'len', len(p) if isinstance(p,list) else '-')
-          if isinstance(p, list):
-              p0 = p[0]; t = p0['hourly']['time']
-              print(' n vars', len(p0['hourly']), 'time n', len(t), t[0], t[-1])
-              k = 'temperature_2m_previous_day1_ecmwf_ifs025'; v = p0['hourly'][k]
-              print(' ', k, 'nonnull', sum(1 for x in v if x is not None), 'of', len(v), 'sample', v[:3])
-              v7 = p0['hourly']['temperature_2m_previous_day7_gem_seamless']
-              print(' gem day7 nonnull', sum(1 for x in v7 if x is not None))
-              pr = p0['hourly']['precipitation_previous_day1_ecmwf_ifs025']
-              print(' precip day1 ecmwf sum', round(sum(x for x in pr if x is not None),1))
-              print(' loc ids', [x.get('location_id') for x in p])
-          if isinstance(p, dict): print(' prev90 err', p.get('reason'))
-          a = load('arch30')
-          print('arch30 type', type(a).__name__)
-          if isinstance(a, list):
-              a0 = a[0]
-              print(' n days', len(a0['daily']['time']), a0['daily']['time'][0], a0['daily']['time'][-1], 'tmax nonnull', sum(1 for x in a0['daily']['temperature_2m_max'] if x is not None))
-              print(' loc ids', [x.get('location_id') for x in a])
-          if isinstance(a, dict) and 'error' in a: print('  err', a.get('reason'))
-          b = load('arch90')
-          if isinstance(b, list):
-              b0=b[0]; print('arch90 days', len(b0['daily']['time']), b0['daily']['time'][0], b0['daily']['time'][-1], 'tmax last', b0['daily']['temperature_2m_max'][-3:], 'loc ids', [x.get('location_id') for x in b])
-          if isinstance(b, dict): print(' arch90 err', b.get('reason'))
+          import json, statistics
+          def load(n): return json.load(open('/tmp/p/%s.json'%n))
+          def daily_from_hourly(h, key, date, agg):
+              vals=[h[key][i] for i,t in enumerate(h['time']) if t[:10]==date and h[key][i] is not None]
+              if not vals: return None
+              return max(vals) if agg=='max' else min(vals) if agg=='min' else sum(vals)
+          p=load('prev_h_1c_190d')
+          print('prev_h_1c_190d keys', list(p.keys())[:6], 'err' if 'error' in p else '')
+          if 'error' in p: print(p.get('reason'))
+          else:
+              h=p['hourly']; print(' n time', len(h['time']), h['time'][0], h['time'][-1])
+              k='temperature_2m_previous_day1_ecmwf_ifs025'; print(' ', k, 'nonnull', sum(1 for x in h[k] if x is not None), 'of', len(h[k]))
+              k='precipitation_previous_day7_gem_seamless'; print(' ', k, 'nonnull', sum(1 for x in h[k] if x is not None), 'of', len(h[k]))
+              tr=load('truth_delhi')['daily']
+              truth={d:(tr['temperature_2m_max'][i],tr['temperature_2m_min'][i],tr['precipitation_sum'][i]) for i,d in enumerate(tr['time'])}
+              print(' truth dates', tr['time'][0], tr['time'][-1], 'n', len(tr['time']))
+              print(' compare derived daily vs archive truth (Delhi, ECMWF):')
+              for date in ['2026-06-05','2026-07-15','2026-08-20','2026-10-10','2026-12-10']:
+                  for L in [1,3,7]:
+                      kt='temperature_2m_previous_day%d_ecmwf_ifs025'%L; kp='precipitation_previous_day%d_ecmwf_ifs025'%L
+                      tmax=daily_from_hourly(h,kt,date,'max'); tmin=daily_from_hourly(h,kt,date,'min'); pr=daily_from_hourly(h,kp,date,'sum')
+                      print('  ',date,'L%d'%L,'fcst tmax %s tmin %s rain %s | truth %s'%(tmax,tmin,None if pr is None else round(pr,1), truth.get(date)))
+          f=load('fc_now'); print('fc_now daily time', f['daily']['time'][:3], 'ecmwf tmax', f['daily'].get('temperature_2m_max_ecmwf_ifs025'))
+          pf=load('prev_h_future'); hf=pf['hourly']; dates=[t[:10] for t in hf['time']]
+          print('prev_h_future range', min(dates), max(dates))
+          for date in ['2026-12-16','2026-12-17']:
+              for L in [1,2]:
+                  kt='temperature_2m_previous_day%d_ecmwf_ifs025'%L
+                  tmax=daily_from_hourly(hf,kt,date,'max')
+                  print('  future prev_day%d tmax on %s = %s (fc_now ecmwf %s)'%(L,date,tmax, f['daily'].get('temperature_2m_max_ecmwf_ifs025')[f['daily']['time'].index(date)] if date in f['daily']['time'] else 'n/a'))
+          p30=load('prev_h_1c_30d'); h30=p30['hourly']
+          print('prev_h_1c_30d n time', len(h30['time']))
+          # compare today's forecast day2 against previous_day1 for tomorrow
+          for date in ['2026-12-16','2026-12-17']:
+              idx = f['daily']['time'].index(date) if date in f['daily']['time'] else None
+              if idx is None: continue
+              for m in ['ecmwf_ifs025','gfs_seamless','gem_seamless']:
+                  nowv=f['daily']['temperature_2m_max_'+m][idx]
+                  l1=daily_from_hourly(hf,'temperature_2m_previous_day1_'+m,date,'max')
+                  l2=daily_from_hourly(hf,'temperature_2m_previous_day2_'+m,date,'max')
+                  print('  META', date, m, 'forecastAPI(day N)=', nowv, ' prev_day1=', l1, ' prev_day2=', l2)
           PY
-          cat /tmp/summary.txt
       - name: Commit summary
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp /tmp/summary.txt probe-summary.txt
           git add probe-summary.txt
-          git commit -m "chore: probe summary" || echo "no change"
+          git commit -m "chore: probe summary 2" || echo "no change"
           git pull --rebase -q || true
           git push
