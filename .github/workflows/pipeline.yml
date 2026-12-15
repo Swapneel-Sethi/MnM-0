@@ -1,0 +1,58 @@
+name: refresh data pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Retrain calibration and normals before refreshing the snapshot"
+        type: boolean
+        default: false
+  schedule:
+    # 04:30 UTC = 10:00 IST, after the 00Z model cycle lands on Open-Meteo
+    - cron: "30 4 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Train calibration and normals (weekly or manual)
+        if: (github.event_name == 'workflow_dispatch' && inputs.full) || github.event.schedule == '30 4 * * 0'
+        run: npm run calibrate
+
+      - name: Refresh live snapshot
+        run: npm run refresh:ts
+
+      - name: Build verification record
+        run: npm run verify
+
+      - name: Validate data files
+        run: npm test
+
+      - name: Commit data updates
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data data
+          if git diff --cached --quiet; then
+            echo "No data changes to commit"
+          else
+            git commit -m "chore(data): refresh forecast snapshot, verification and calibration"
+            git push
+          fi

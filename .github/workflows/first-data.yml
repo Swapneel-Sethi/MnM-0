@@ -1,0 +1,36 @@
+name: generate first data
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "scripts/calibrate.mjs"
+      - "scripts/verify.mjs"
+      - "scripts/refresh.ts"
+      - "lib/**"
+permissions:
+  contents: write
+jobs:
+  build-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Calibrate
+        run: npm run calibrate
+      - name: Refresh snapshot
+        run: npm run refresh:ts
+      - name: Verify
+        run: npm run verify
+      - name: Selftest
+        run: npm test
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data data
+          if git diff --cached --quiet; then echo "no changes"; else git commit -m "chore(data): generate calibration, snapshot and verification"; git pull --rebase -q || true; git push; fi

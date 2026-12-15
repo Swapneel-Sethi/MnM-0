@@ -1,0 +1,676 @@
+#!/usr/bin/env node
+// Trains the bust probability calibration model on real archived forecasts.
+//
+// Data used (all real, Open-Meteo previous-runs API):
+//   * Daily truth: archive-api daily temperature_2m_max, temperature_2m_min, precipitation_sum
+//   * Forecasts: previous-runs hourly {temperature_2m,precipitation}_previous_day1..7 for 3 core models
+//     aggregated to local (Asia/Kolkata) calendar days by max / min / sum.
+//   * Climatology normals: archive-api daily 1996 to 2025, 30 year window per calendar day.
+//
+// Model: L2 regularised logistic regression on standardised features.
+// Validation: time split, the last 30 days of the window are held out for metrics.
+
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, "..");
+const OUT_DATA = path.join(ROOT, "public", "data");
+const OUT_NORMALS = path.join(ROOT, "data");
+
+const TIMEZONE = "Asia/Kolkata";
+const CORE_MODELS = ["ecmwf_ifs025", "gfs_seamless", "icon_seamless", "gem_seamless"];
+const DAYS_BACK = 120;
+const HOLD_OUT_DAYS = 30;
+
+const FEATURES = {
+  tmax: ["spreadTmax", "jumpTmax", "anomTmax", "leadNorm"],
+  tmin: ["spreadTmin", "jumpTmin", "anomTmin", "leadNorm"],
+  precip: ["logSpreadPrecip", "logConsensusPrecip", "logJumpPrecip", "logAnomPrecip", "leadNorm"],
+};
+
+const THRESHOLDS = { tmax: 4.0, tmin: 1.5, precip: 8.0 };
+
+// ---------- city list (mirror of lib/cities.ts) ----------
+function readCities() {
+  const src = fs.readFileSync(path.join(ROOT, "lib", "cities.ts"), "utf8");
+  const re = /\{ id: "([^"]+)", name: "([^"]+)", state: "([^"]+)", stateCode: "([^"]+)", lat: ([\d.]+), lon: ([\d.]+) \}/g;
+  const cities = [];
+  let m;
+  while ((m = re.exec(src))) {
+    cities.push({ id: m[1], name: m[2], state: m[3], stateCode: m[4], lat: Number(m[5]), lon: Number(m[6]) });
+  }
+  if (cities.length < 30) throw new Error(`Only parsed ${cities.length} cities from lib/cities.ts`);
+  return cities;
+}
+
+// ---------- date helpers ----------
+function isoDate(d) {
+  return d.toISOString().slice(0, 10);
+}
+function addDays(dateStr, days) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return isoDate(dt);
+}
+function todayIST() {
+  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+  return fmt.format(new Date());
+}
+
+// ---------- stats ----------
+const num = (x) => typeof x === "number" && Number.isFinite(x);
+function mean(xs) {
+  const v = xs.filter(num);
+  return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
+}
+function stdev(xs) {
+  const v = xs.filter(num);
+  if (v.length < 2) return null;
+  const m = v.reduce((a, b) => a + b, 0) / v.length;
+  return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1));
+}
+function quantile(xs, q) {
+  const v = xs.filter(num).slice().sort((a, b) => a - b);
+  if (!v.length) return null;
+  const pos = (v.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  if (lo === hi) return v[lo];
+  return v[lo] + (v[hi] - v[lo]) * (pos - lo);
+}
+function sigmoid(z) {
+  if (z >= 0) {
+    const e = Math.exp(-z);
+    return 1 / (1 + e);
+  }
+  const e = Math.exp(z);
+  return e / (1 + e);
+}
+
+// ---------- HTTP ----------
+async function getJson(url, attempts = 4) {
+  let lastErr;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(300000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status} for ${url.slice(0, 140)}`);
+      const json = await res.json();
+      if (json && json.error) throw new Error(`API error: ${json.reason}`);
+      return json;
+    } catch (err) {
+      lastErr = err;
+      await new Promise((r) => setTimeout(r, 1500 * (i + 1)));
+    }
+  }
+  throw lastErr;
+}
+function chunk(arr, size) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+// ---------- normals ----------
+const MD_KEYS = (() => {
+  const dim = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const out = [];
+  for (let m = 1; m <= 12; m++) for (let d = 1; d <= dim[m - 1]; d++) out.push(`${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`);
+  return out;
+})();
+const MD_INDEX = Object.fromEntries(MD_KEYS.map((k, i) => [k, i]));
+function mdIndex(dateStr) {
+  return MD_INDEX[`${dateStr.slice(5, 7)}-${dateStr.slice(8, 10)}`];
+}
+function smoothCircular(values, halfWindow) {
+  const n = values.length;
+  const out = new Array(n).fill(null);
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    let cnt = 0;
+    for (let k = -halfWindow; k <= halfWindow; k++) {
+      const idx = ((i + k) % n + n) % n;
+      const v = values[idx];
+      if (num(v)) {
+        sum += v;
+        cnt++;
+      }
+    }
+    out[i] = cnt ? sum / cnt : null;
+  }
+  for (let i = 0; i < n; i++) {
+    if (out[i] === null) {
+      for (let k = 1; k < n; k++) {
+        const a = out[(i + k) % n];
+        const b = out[(i - k + n) % n];
+        if (num(a)) {
+          out[i] = a;
+          break;
+        }
+        if (num(b)) {
+          out[i] = b;
+          break;
+        }
+      }
+    }
+  }
+  return out.map((v) => (num(v) ? Math.round(v * 100) / 100 : null));
+}
+
+async function buildNormals(cities) {
+  console.log(`[normals] fetching 1996 to 2025 archive for ${cities.length} cities`);
+  const result = {};
+  const groups = chunk(cities, 5);
+  const CONC = 4;
+  let idx = 0;
+  async function worker() {
+    while (idx < groups.length) {
+      const group = groups[idx++];
+      const lat = group.map((c) => c.lat).join(",");
+      const lon = group.map((c) => c.lon).join(",");
+      const url =
+        `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}` +
+        `&start_date=1996-01-01&end_date=2025-12-31&daily=temperature_2m_max,temperature_2m_min,precipitation_sum` +
+        `&timezone=${encodeURIComponent(TIMEZONE)}`;
+      const raw = await getJson(url);
+      const locs = Array.isArray(raw) ? raw : [raw];
+      group.forEach((city, i) => {
+        const daily = locs[i]?.daily;
+        if (!daily || !Array.isArray(daily.time)) throw new Error(`No archive daily block for ${city.id}`);
+        const bt = Array.from({ length: 366 }, () => []);
+        const bn = Array.from({ length: 366 }, () => []);
+        const bp = Array.from({ length: 366 }, () => []);
+        for (let d = 0; d < daily.time.length; d++) {
+          const k = mdIndex(daily.time[d]);
+          const tmax = daily.temperature_2m_max?.[d];
+          const tmin = daily.temperature_2m_min?.[d];
+          const pr = daily.precipitation_sum?.[d];
+          if (num(tmax)) bt[k].push(tmax);
+          if (num(tmin)) bn[k].push(tmin);
+          if (num(pr)) bp[k].push(pr);
+        }
+        const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+        result[city.id] = {
+          tmax: smoothCircular(bt.map(avg), 7),
+          tmin: smoothCircular(bn.map(avg), 7),
+          precip: smoothCircular(bp.map(avg), 7),
+        };
+      });
+      console.log(`[normals] ${Object.keys(result).length}/${cities.length} cities`);
+    }
+  }
+  await Promise.all(Array.from({ length: CONC }, worker));
+  return result;
+}
+
+// ---------- training rows ----------
+function dailyFromHourly(hourly, key, date) {
+  // hourly time strings look like 2026-12-10T00:00, local Asia/Kolkata
+  const t = hourly.time;
+  let maxV = null;
+  let minV = null;
+  let sumP = 0;
+  let countP = 0;
+  let countT = 0;
+  let countSlots = 0;
+  for (let i = 0; i < t.length; i++) {
+    if (t[i].slice(0, 10) !== date) continue;
+    countSlots++;
+    const v = hourly[key]?.[i];
+    if (num(v)) {
+      countT++;
+      if (maxV === null || v > maxV) maxV = v;
+      if (minV === null || v < minV) minV = v;
+      sumP += v;
+      countP++;
+    }
+  }
+  if (countSlots === 0) return null;
+  return {
+    tmax: countT >= 4 ? maxV : null,
+    tmin: countT >= 4 ? minV : null,
+    precip: countP >= 4 ? sumP : null,
+    slots: countSlots,
+  };
+}
+
+async function loadCityHistory(city, startDate, endDate) {
+  const vars = [];
+  for (const m of CORE_MODELS) {
+    for (let l = 1; l <= 7; l++) vars.push(`temperature_2m_previous_day${l}`);
+    for (let l = 1; l <= 7; l++) vars.push(`precipitation_previous_day${l}`);
+  }
+  const url =
+    `https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}` +
+    `&hourly=${vars.join(",")}&models=${CORE_MODELS.join(",")}&start_date=${startDate}&end_date=${endDate}` +
+    `&timezone=${encodeURIComponent(TIMEZONE)}&temporal_resolution=hourly_3`;
+  const raw = await getJson(url);
+  const hourly = raw.hourly;
+  if (!hourly || !Array.isArray(hourly.time)) throw new Error(`No previous-runs hourly for ${city.id}`);
+  return hourly;
+}
+
+async function loadTruth(cities, startDate, endDate) {
+  console.log(`[truth] archive ${startDate} to ${endDate} for ${cities.length} cities`);
+  const truth = {};
+  for (const group of chunk(cities, 10)) {
+    const lat = group.map((c) => c.lat).join(",");
+    const lon = group.map((c) => c.lon).join(",");
+    const url =
+      `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}` +
+      `&start_date=${startDate}&end_date=${endDate}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum` +
+      `&timezone=${encodeURIComponent(TIMEZONE)}`;
+    const raw = await getJson(url);
+    const locs = Array.isArray(raw) ? raw : [raw];
+    group.forEach((city, i) => {
+      const daily = locs[i]?.daily;
+      if (!daily) throw new Error(`No archive daily for ${city.id}`);
+      truth[city.id] = {};
+      for (let d = 0; d < daily.time.length; d++) {
+        truth[city.id][daily.time[d]] = {
+          tmax: daily.temperature_2m_max?.[d],
+          tmin: daily.temperature_2m_min?.[d],
+          precip: daily.precipitation_sum?.[d],
+        };
+      }
+    });
+  }
+  return truth;
+}
+
+function buildRows(city, hourly, truthCity, normalsCity, dates) {
+  const rows = [];
+  // First pass: consensus per date and lead (mean of core models, missing models skipped)
+  const perDate = [];
+  for (const date of dates) {
+    const day = [];
+    for (let lead = 1; lead <= 7; lead++) {
+      const tmaxVals = [];
+      const tminVals = [];
+      const precipVals = [];
+      for (const m of CORE_MODELS) {
+        const kt = `temperature_2m_previous_day${lead}_${m}`;
+        const kp = `precipitation_previous_day${lead}_${m}`;
+        if (hourly[kt]) {
+          const d = dailyFromHourly(hourly, kt, date);
+          if (d && num(d.tmax)) tmaxVals.push(d.tmax);
+          if (d && num(d.tmin)) tminVals.push(d.tmin);
+        }
+        if (hourly[kp]) {
+          const dp = dailyFromHourly(hourly, kp, date);
+          if (dp && num(dp.precip)) precipVals.push(dp.precip);
+        }
+      }
+      day.push({
+        lead,
+        consensusTmax: mean(tmaxVals),
+        consensusTmin: mean(tminVals),
+        consensusPrecip: mean(precipVals),
+        spreadTmax: stdev(tmaxVals),
+        spreadTmin: stdev(tminVals),
+        spreadPrecip: stdev(precipVals),
+      });
+    }
+    perDate.push({ date, day });
+  }
+
+  // Second pass: features and labels. The jump is the change between consecutive lead days
+  // inside the same forecast run, which is what the live dashboard computes across lead days.
+  for (let di = 0; di < perDate.length; di++) {
+    const { date, day } = perDate[di];
+    const prevDay = di > 0 ? perDate[di - 1].day : null;
+    const truthDay = truthCity?.[date];
+    const hasTruth = truthDay && num(truthDay.tmax) && num(truthDay.tmin) && num(truthDay.precip);
+    if (!hasTruth) continue;
+    for (let li = 0; li < day.length; li++) {
+      const d = day[li];
+      const p = prevDay && li > 0 ? prevDay[li - 1] : null;
+      const jumpTmax = p && num(d.consensusTmax) && num(p.consensusTmax) ? d.consensusTmax - p.consensusTmax : null;
+      const jumpTmin = p && num(d.consensusTmin) && num(p.consensusTmin) ? d.consensusTmin - p.consensusTmin : null;
+      const jumpPrecip = p && num(d.consensusPrecip) && num(p.consensusPrecip) ? d.consensusPrecip - p.consensusPrecip : null;
+      rows.push({
+        city: city.id,
+        date,
+        lead: d.lead,
+        spreadTmax: d.spreadTmax,
+        jumpTmax,
+        anomTmax: num(d.consensusTmax) ? d.consensusTmax - normalsCity.tmax[mdIndex(date)] : null,
+        spreadTmin: d.spreadTmin,
+        jumpTmin,
+        anomTmin: num(d.consensusTmin) ? d.consensusTmin - normalsCity.tmin[mdIndex(date)] : null,
+        spreadPrecip: d.spreadPrecip,
+        consensusPrecip: d.consensusPrecip,
+        jumpPrecip,
+        anomPrecip: num(d.consensusPrecip) ? d.consensusPrecip - normalsCity.precip[mdIndex(date)] : null,
+        leadNorm: (Math.min(Math.max(d.lead, 1), 7) - 4) / 4,
+        consensusTmax: d.consensusTmax,
+        consensusTmin: d.consensusTmin,
+        obsTmax: truthDay.tmax,
+        obsTmin: truthDay.tmin,
+        obsPrecip: truthDay.precip,
+        errTmax: num(d.consensusTmax) ? d.consensusTmax - truthDay.tmax : null,
+        errTmin: num(d.consensusTmin) ? d.consensusTmin - truthDay.tmin : null,
+        errPrecip: num(d.consensusPrecip) ? d.consensusPrecip - truthDay.precip : null,
+      });
+    }
+  }
+  return rows;
+}
+
+// ---------- logistic regression ----------
+function featureVector(target, row) {
+  const logMag = (x) => (num(x) ? Math.log1p(Math.abs(x)) : 0);
+  const mag = (x) => (num(x) ? Math.abs(x) : 0);
+  if (target === "tmax") return [row.spreadTmax ?? 0, mag(row.jumpTmax), mag(row.anomTmax), row.leadNorm];
+  if (target === "tmin") return [row.spreadTmin ?? 0, mag(row.jumpTmin), mag(row.anomTmin), row.leadNorm];
+  return [
+    logMag(row.spreadPrecip),
+    logMag(row.consensusPrecip),
+    logMag(row.jumpPrecip),
+    logMag(row.anomPrecip),
+    row.leadNorm,
+  ];
+}
+
+function labelFor(target, row, threshold) {
+  if (target === "tmax") return num(row.errTmax) && Math.abs(row.errTmax) >= threshold ? 1 : 0;
+  if (target === "tmin") return num(row.errTmin) && Math.abs(row.errTmin) >= threshold ? 1 : 0;
+  return num(row.errPrecip) && Math.abs(row.errPrecip) >= threshold ? 1 : 0;
+}
+
+function validFor(target, row) {
+  if (target === "tmax") return num(row.errTmax) && num(row.spreadTmax);
+  if (target === "tmin") return num(row.errTmin) && num(row.spreadTmin);
+  return num(row.errPrecip) && num(row.spreadPrecip);
+}
+
+function trainLogistic(X, y, { l2 = 1.0, epochs = 600, lr = 0.15 } = {}) {
+  const n = X.length;
+  const d = X[0].length;
+  const w = new Array(d).fill(0);
+  let b = 0;
+  for (let epoch = 0; epoch < epochs; epoch++) {
+    const gradW = new Array(d).fill(0);
+    let gradB = 0;
+    for (let i = 0; i < n; i++) {
+      let z = b;
+      for (let j = 0; j < d; j++) z += w[j] * X[i][j];
+      const p = sigmoid(z);
+      const err = p - y[i];
+      gradB += err;
+      for (let j = 0; j < d; j++) gradW[j] += err * X[i][j];
+    }
+    for (let j = 0; j < d; j++) w[j] -= lr * (gradW[j] / n + (l2 * w[j]) / n);
+    b -= lr * (gradB / n);
+  }
+  return { w, b };
+}
+
+function aucScore(scores, labels) {
+  const pairs = scores.map((s, i) => [s, labels[i]]).sort((a, b) => a[0] - b[0]);
+  let pos = 0;
+  let neg = 0;
+  for (const [, l] of pairs) l === 1 ? pos++ : neg++;
+  if (!pos || !neg) return null;
+  let rankSum = 0;
+  let i = 0;
+  while (i < pairs.length) {
+    let j = i;
+    while (j < pairs.length && pairs[j][0] === pairs[i][0]) j++;
+    const avgRank = (i + j + 1) / 2;
+    for (let k = i; k < j; k++) if (pairs[k][1] === 1) rankSum += avgRank;
+    i = j;
+  }
+  return (rankSum - (pos * (pos + 1)) / 2) / (pos * neg);
+}
+
+function evaluate(target, model, rows, threshold, means, stds) {
+  const preds = [];
+  const labels = [];
+  const leads = [];
+  for (const row of rows) {
+    if (!validFor(target, row)) continue;
+    const x = featureVector(target, row).map((v, j) => (v - means[j]) / stds[j]);
+    let z = model.b;
+    for (let j = 0; j < x.length; j++) z += model.w[j] * x[j];
+    preds.push(sigmoid(z));
+    labels.push(labelFor(target, row, threshold));
+    leads.push(row.lead);
+  }
+  const n = preds.length;
+  const positives = labels.reduce((a, b) => a + b, 0);
+  const positiveRate = positives / n;
+  const brier = preds.reduce((a, p, i) => a + (p - labels[i]) ** 2, 0) / n;
+  const brierClimatology = positiveRate * (1 - positiveRate);
+  const auc = aucScore(preds, labels);
+
+  // reliability bins (equal width)
+  const binCount = 6;
+  const bins = Array.from({ length: binCount }, () => ({ sumP: 0, obs: 0, n: 0 }));
+  preds.forEach((p, i) => {
+    const b = Math.min(binCount - 1, Math.floor(p * binCount));
+    bins[b].sumP += p;
+    bins[b].obs += labels[i];
+    bins[b].n++;
+  });
+  const reliability = bins
+    .filter((b) => b.n > 0)
+    .map((b) => ({ pMean: Math.round((b.sumP / b.n) * 1000) / 1000, observed: Math.round((b.obs / b.n) * 1000) / 1000, n: b.n }));
+
+  // per lead metrics
+  const byLead = [];
+  for (let lead = 1; lead <= 7; lead++) {
+    const idx = leads.map((l, i) => (l === lead ? i : -1)).filter((i) => i >= 0);
+    if (!idx.length) continue;
+    const p = idx.map((i) => preds[i]);
+    const y = idx.map((i) => labels[i]);
+    byLead.push({
+      lead,
+      auc: aucScore(p, y),
+      brier: p.reduce((a, v, k) => a + (v - y[k]) ** 2, 0) / p.length,
+      n: p.length,
+      positiveRate: y.reduce((a, v) => a + v, 0) / p.length,
+      meanPredicted: p.reduce((a, v) => a + v, 0) / p.length,
+    });
+  }
+
+  // top decile
+  const sortedIdx = preds.map((p, i) => i).sort((a, b) => preds[b] - preds[a]);
+  const topN = Math.max(1, Math.round(n * 0.1));
+  const topIdx = sortedIdx.slice(0, topN);
+  const topObs = topIdx.reduce((a, i) => a + labels[i], 0);
+  const topThreshold = preds[sortedIdx[topN - 1]];
+  const topDecile = {
+    thresholdP: Math.round(topThreshold * 1000) / 1000,
+    observedRate: Math.round((topObs / topN) * 1000) / 1000,
+    shareOfBustsCaptured: positives ? Math.round((topObs / positives) * 1000) / 1000 : 0,
+    n: topN,
+  };
+
+  return {
+    n,
+    positiveRate: Math.round(positiveRate * 1000) / 1000,
+    auc: auc === null ? 0 : Math.round(auc * 1000) / 1000,
+    brier: Math.round(brier * 10000) / 10000,
+    brierClimatology: Math.round(brierClimatology * 10000) / 10000,
+    reliability,
+    byLead: byLead.map((b) => ({
+      ...b,
+      auc: b.auc === null ? null : Math.round(b.auc * 1000) / 1000,
+      brier: Math.round(b.brier * 10000) / 10000,
+      positiveRate: Math.round(b.positiveRate * 1000) / 1000,
+      meanPredicted: Math.round(b.meanPredicted * 1000) / 1000,
+    })),
+    topDecile,
+  };
+}
+
+function fitAndEvaluate(target, rows, threshold) {
+  const usable = rows.filter((r) => validFor(target, r));
+  const dates = [...new Set(usable.map((r) => r.date))].sort();
+  const cutIdx = Math.max(1, dates.length - HOLD_OUT_DAYS);
+  const cutDate = dates[cutIdx] ?? dates[dates.length - 1];
+  const train = usable.filter((r) => r.date < cutDate);
+  const test = usable.filter((r) => r.date >= cutDate);
+  console.log(`[${target}] usable=${usable.length} train=${train.length} test=${test.length} cut=${cutDate}`);
+
+  const Xraw = train.map((r) => featureVector(target, r));
+  const d = Xraw[0].length;
+  const means = Array.from({ length: d }, (_, j) => mean(Xraw.map((x) => x[j])) ?? 0);
+  const stds = Array.from({ length: d }, (_, j) => stdev(Xraw.map((x) => x[j])) ?? 1);
+  const X = Xraw.map((x) => x.map((v, j) => (v - means[j]) / (stds[j] || 1)));
+  const y = train.map((r) => labelFor(target, r, threshold));
+  const model = trainLogistic(X, y, { l2: 1.0, epochs: 900, lr: 0.2 });
+  const metrics = evaluate(target, model, test, threshold, means, stds);
+  console.log(
+    `[${target}] test n=${metrics.n} base=${metrics.positiveRate} auc=${metrics.auc} brier=${metrics.brier} clim=${metrics.brierClimatology} top10=${metrics.topDecile.observedRate}`,
+  );
+  return {
+    target,
+    threshold,
+    unit: target === "precip" ? "mm" : "C",
+    trainN: train.length,
+    testN: test.length,
+    features: FEATURES[target],
+    means: means.map((v) => Math.round(v * 10000) / 10000),
+    stds: stds.map((v) => Math.round(v * 10000) / 10000),
+    coefs: model.w.map((v) => Math.round(v * 10000) / 10000),
+    intercept: Math.round(model.b * 10000) / 10000,
+    l2: 1.0,
+    metrics,
+  };
+}
+
+function errorQuantiles(rows, key) {
+  const errs = rows.map((r) => r[key]).filter(num).map(Math.abs);
+  return {
+    p50: Math.round(quantile(errs, 0.5) * 100) / 100,
+    p75: Math.round(quantile(errs, 0.75) * 100) / 100,
+    p90: Math.round(quantile(errs, 0.9) * 100) / 100,
+    p95: Math.round(quantile(errs, 0.95) * 100) / 100,
+    p99: Math.round(quantile(errs, 0.99) * 100) / 100,
+  };
+}
+
+function bustRateByThreshold(rows, key, thresholds) {
+  const out = {};
+  for (const t of thresholds) {
+    const errs = rows.map((r) => r[key]).filter(num).map(Math.abs);
+    out[String(t)] = Math.round((errs.filter((e) => e >= t).length / Math.max(1, errs.length)) * 1000) / 1000;
+  }
+  return out;
+}
+
+async function main() {
+  const t0 = Date.now();
+  const today = todayIST();
+  const endDate = addDays(today, -2); // archive settles with a short lag; keep a safety margin
+  const startDate = addDays(endDate, -(DAYS_BACK - 1));
+  const cities = readCities();
+  console.log(`[calibrate] window ${startDate} .. ${endDate} cities=${cities.length}`);
+
+  const normalsStart = "1996-01-01";
+  const normalsEnd = "2025-12-31";
+  const normals = await buildNormals(cities);
+  fs.mkdirSync(OUT_NORMALS, { recursive: true });
+  fs.writeFileSync(
+    path.join(OUT_NORMALS, "normals.json"),
+    JSON.stringify({ generatedAt: new Date().toISOString(), windowStart: normalsStart, windowEnd: normalsEnd, cities: normals }),
+  );
+  console.log(`[normals] written ${path.join(OUT_NORMALS, "normals.json")}`);
+
+  const truth = await loadTruth(cities, startDate, endDate);
+  const dates = [];
+  for (let d = startDate; d <= endDate; d = addDays(d, 1)) dates.push(d);
+
+  const allRows = [];
+  const CONC = 5;
+  let cityIdx = 0;
+  async function worker() {
+    while (cityIdx < cities.length) {
+      const city = cities[cityIdx++];
+      const hourly = await loadCityHistory(city, startDate, addDays(endDate, 1));
+      const rows = buildRows(city, hourly, truth[city.id], normals[city.id], dates);
+      allRows.push(...rows);
+      if (cityIdx % 10 === 0) console.log(`[rows] cities done ${cityIdx}/${cities.length} rows=${allRows.length}`);
+    }
+  }
+  await Promise.all(Array.from({ length: CONC }, worker));
+  console.log(`[rows] total ${allRows.length}`);
+
+  const tmaxFit = fitAndEvaluate("tmax", allRows, THRESHOLDS.tmax);
+  const tminFit = fitAndEvaluate("tmin", allRows, THRESHOLDS.tmin);
+  const precipFit = fitAndEvaluate("precip", allRows, THRESHOLDS.precip);
+
+  // Lead slope: average change of P(bust) per extra lead day beyond day 7, estimated from the
+  // lead coefficient in the fitted models (already captured by leadNorm up to lead 7).
+  const leadCoef = (fit) => {
+    const idx = fit.features.indexOf("leadNorm");
+    return idx >= 0 ? fit.coefs[idx] / 4 : 0; // per lead day
+  };
+  const slopeByTarget = {
+    tmax: Math.round(Math.max(0, leadCoef(tmaxFit)) * 10000) / 10000,
+    tmin: Math.round(Math.max(0, leadCoef(tminFit)) * 10000) / 10000,
+    precip: Math.round(Math.max(0, leadCoef(precipFit)) * 10000) / 10000,
+  };
+
+  const calib = {
+    version: `calib-${today}`,
+    trainedAt: new Date().toISOString(),
+    windowStart: startDate,
+    windowEnd: endDate,
+    testStart: addDays(endDate, -(HOLD_OUT_DAYS - 1)),
+    trainCities: cities.length,
+    trainRows: tmaxFit.trainN,
+    testRows: tmaxFit.testN,
+    bands: { highMax: 0.35, mediumMax: 0.6 },
+    models: {
+      tmax: tmaxFit,
+      tmin: tminFit,
+      precip: precipFit,
+    },
+    extrapolation: { maxLead: 7, slopeByTarget },
+    diagnostics: {
+      tempErrorQuantiles: errorQuantiles(allRows, "errTmax"),
+      rainErrorQuantiles: errorQuantiles(allRows, "errPrecip"),
+      bustRateByThresholdTemp: bustRateByThreshold(allRows, "errTmax", [2, 3, 4, 5, 6]),
+      bustRateByThresholdRain: bustRateByThreshold(allRows, "errPrecip", [2, 5, 8, 10, 15]),
+    },
+    dataSources: [
+      "archive-api.open-meteo.com daily truth and 1996 to 2025 climatology",
+      "previous-runs-api.open-meteo.com hourly previous_day1..7 for ecmwf_ifs025, gfs_seamless, icon_seamless, gem_seamless",
+    ],
+    notes: [
+      "Bust thresholds follow India Meteorological Department style departure guidance: 4 C on daily maximum temperature, 1.5 C on daily minimum temperature and 8 mm on daily rainfall.",
+      "Probabilities are calibrated on the most recent 120 days and validated on the final 30 days held out in time.",
+      "Only real operational forecast fields are used. No synthetic data is generated anywhere in the pipeline.",
+    ],
+  };
+
+  fs.mkdirSync(OUT_DATA, { recursive: true });
+  fs.writeFileSync(path.join(OUT_DATA, "calibration.json"), JSON.stringify(calib, null, 1));
+  fs.writeFileSync(
+    path.join(OUT_NORMALS, "calibration-rows-meta.json"),
+    JSON.stringify({ generatedAt: new Date().toISOString(), rows: allRows.length, cities: cities.length }, null, 1),
+  );
+  console.log(`[calibrate] done in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
+  console.log(
+    JSON.stringify(
+      {
+        tmax: calib.models.tmax.metrics,
+        tmin: calib.models.tmin.metrics,
+        precip: calib.models.precip.metrics,
+        diagnostics: calib.diagnostics,
+      },
+      null,
+      1,
+    ),
+  );
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
