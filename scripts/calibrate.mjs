@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const OUT_DATA = path.join(ROOT, "public", "data");
-const OUT_NORMALS = path.join(ROOT, "data");
+const OUT_NORMALS = OUT_DATA;
 
 const TIMEZONE = "Asia/Kolkata";
 const CORE_MODELS = ["ecmwf_ifs025", "gfs_seamless", "icon_seamless", "gem_seamless"];
@@ -651,10 +651,6 @@ async function main() {
 
   fs.mkdirSync(OUT_DATA, { recursive: true });
   fs.writeFileSync(path.join(OUT_DATA, "calibration.json"), JSON.stringify(calib, null, 1));
-  fs.writeFileSync(
-    path.join(OUT_NORMALS, "calibration-rows-meta.json"),
-    JSON.stringify({ generatedAt: new Date().toISOString(), rows: allRows.length, cities: cities.length }, null, 1),
-  );
   console.log(`[calibrate] done in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
   console.log(
     JSON.stringify(
