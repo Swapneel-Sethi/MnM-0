@@ -1,0 +1,465 @@
+{
+ "version": "calib-2026-12-15",
+ "trainedAt": "2026-12-15T17:06:49.188Z",
+ "windowStart": "2026-10-30",
+ "windowEnd": "2026-12-13",
+ "testStart": "2026-11-30",
+ "trainCities": 52,
+ "trainRows": 11284,
+ "testRows": 5096,
+ "bands": {
+  "highMax": 0.35,
+  "mediumMax": 0.6
+ },
+ "models": {
+  "tmax": {
+   "target": "tmax",
+   "threshold": 2,
+   "unit": "C",
+   "features": [
+    "spreadTmax",
+    "jumpTmax",
+    "anomTmax",
+    "leadNorm"
+   ],
+   "means": [
+    1.2277,
+    0.5043,
+    1.4129,
+    0
+   ],
+   "stds": [
+    0.6949,
+    0.6219,
+    1.0141,
+    0.5
+   ],
+   "coefs": [
+    0.6118,
+    0.0876,
+    0.2515,
+    0.2359
+   ],
+   "intercept": -2.7621,
+   "l2": 1,
+   "trainN": 11284,
+   "testN": 5096,
+   "metrics": {
+    "n": 5096,
+    "positiveRate": 0.08,
+    "auc": 0.757,
+    "brier": 0.0694,
+    "brierClimatology": 0.074,
+    "reliability": [
+     {
+      "pMean": 0.06,
+      "observed": 0.062,
+      "n": 4688
+     },
+     {
+      "pMean": 0.224,
+      "observed": 0.273,
+      "n": 319
+     },
+     {
+      "pMean": 0.393,
+      "observed": 0.429,
+      "n": 56
+     },
+     {
+      "pMean": 0.586,
+      "observed": 0.056,
+      "n": 18
+     },
+     {
+      "pMean": 0.742,
+      "observed": 0.308,
+      "n": 13
+     },
+     {
+      "pMean": 0.88,
+      "observed": 1,
+      "n": 2
+     }
+    ],
+    "byLead": [
+     {
+      "lead": 1,
+      "auc": 0.816,
+      "brier": 0.0327,
+      "n": 728,
+      "positiveRate": 0.036,
+      "meanPredicted": 0.042
+     },
+     {
+      "lead": 2,
+      "auc": 0.813,
+      "brier": 0.0436,
+      "n": 728,
+      "positiveRate": 0.047,
+      "meanPredicted": 0.055
+     },
+     {
+      "lead": 3,
+      "auc": 0.804,
+      "brier": 0.0599,
+      "n": 728,
+      "positiveRate": 0.066,
+      "meanPredicted": 0.063
+     },
+     {
+      "lead": 4,
+      "auc": 0.787,
+      "brier": 0.0775,
+      "n": 728,
+      "positiveRate": 0.088,
+      "meanPredicted": 0.07
+     },
+     {
+      "lead": 5,
+      "auc": 0.738,
+      "brier": 0.0883,
+      "n": 728,
+      "positiveRate": 0.104,
+      "meanPredicted": 0.077
+     },
+     {
+      "lead": 6,
+      "auc": 0.712,
+      "brier": 0.0783,
+      "n": 728,
+      "positiveRate": 0.095,
+      "meanPredicted": 0.107
+     },
+     {
+      "lead": 7,
+      "auc": 0.641,
+      "brier": 0.1053,
+      "n": 728,
+      "positiveRate": 0.128,
+      "meanPredicted": 0.131
+     }
+    ],
+    "topDecile": {
+     "thresholdP": 0.151,
+     "observedRate": 0.269,
+     "shareOfBustsCaptured": 0.334,
+     "n": 510
+    }
+   }
+  },
+  "tmin": {
+   "target": "tmin",
+   "threshold": 2,
+   "unit": "C",
+   "features": [
+    "spreadTmin",
+    "jumpTmin",
+    "anomTmin",
+    "leadNorm"
+   ],
+   "means": [
+    2.0707,
+    0.5337,
+    1.5239,
+    0
+   ],
+   "stds": [
+    1.2864,
+    0.6104,
+    1.1135,
+    0.5
+   ],
+   "coefs": [
+    0.5492,
+    0.1665,
+    0.1053,
+    0.0765
+   ],
+   "intercept": -1.8342,
+   "l2": 1,
+   "trainN": 11284,
+   "testN": 5096,
+   "metrics": {
+    "n": 5096,
+    "positiveRate": 0.18,
+    "auc": 0.616,
+    "brier": 0.1457,
+    "brierClimatology": 0.1477,
+    "reliability": [
+     {
+      "pMean": 0.112,
+      "observed": 0.149,
+      "n": 3115
+     },
+     {
+      "pMean": 0.224,
+      "observed": 0.223,
+      "n": 1724
+     },
+     {
+      "pMean": 0.389,
+      "observed": 0.236,
+      "n": 225
+     },
+     {
+      "pMean": 0.563,
+      "observed": 0.5,
+      "n": 28
+     },
+     {
+      "pMean": 0.717,
+      "observed": 0.75,
+      "n": 4
+     }
+    ],
+    "byLead": [
+     {
+      "lead": 1,
+      "auc": 0.612,
+      "brier": 0.1111,
+      "n": 728,
+      "positiveRate": 0.129,
+      "meanPredicted": 0.112
+     },
+     {
+      "lead": 2,
+      "auc": 0.599,
+      "brier": 0.1279,
+      "n": 728,
+      "positiveRate": 0.152,
+      "meanPredicted": 0.15
+     },
+     {
+      "lead": 3,
+      "auc": 0.596,
+      "brier": 0.1326,
+      "n": 728,
+      "positiveRate": 0.158,
+      "meanPredicted": 0.159
+     },
+     {
+      "lead": 4,
+      "auc": 0.624,
+      "brier": 0.1338,
+      "n": 728,
+      "positiveRate": 0.163,
+      "meanPredicted": 0.164
+     },
+     {
+      "lead": 5,
+      "auc": 0.614,
+      "brier": 0.1419,
+      "n": 728,
+      "positiveRate": 0.176,
+      "meanPredicted": 0.174
+     },
+     {
+      "lead": 6,
+      "auc": 0.581,
+      "brier": 0.169,
+      "n": 728,
+      "positiveRate": 0.213,
+      "meanPredicted": 0.181
+     },
+     {
+      "lead": 7,
+      "auc": 0.569,
+      "brier": 0.2034,
+      "n": 728,
+      "positiveRate": 0.269,
+      "meanPredicted": 0.215
+     }
+    ],
+    "topDecile": {
+     "thresholdP": 0.275,
+     "observedRate": 0.265,
+     "shareOfBustsCaptured": 0.147,
+     "n": 510
+    }
+   }
+  },
+  "precip": {
+   "target": "precip",
+   "threshold": 8,
+   "unit": "mm",
+   "features": [
+    "logSpreadPrecip",
+    "logConsensusPrecip",
+    "logJumpPrecip",
+    "logAnomPrecip",
+    "leadNorm"
+   ],
+   "means": [
+    0.44,
+    0.4219,
+    0.3349,
+    0.7327,
+    0
+   ],
+   "stds": [
+    0.7598,
+    0.7605,
+    0.657,
+    0.7487,
+    0.5
+   ],
+   "coefs": [
+    0.2934,
+    1.2621,
+    0.0616,
+    -0.0592,
+    0.1553
+   ],
+   "intercept": -4.8741,
+   "l2": 1,
+   "trainN": 11284,
+   "testN": 5096,
+   "metrics": {
+    "n": 5096,
+    "positiveRate": 0.02,
+    "auc": 0.956,
+    "brier": 0.017,
+    "brierClimatology": 0.02,
+    "reliability": [
+     {
+      "pMean": 0.008,
+      "observed": 0.014,
+      "n": 5002
+     },
+     {
+      "pMean": 0.238,
+      "observed": 0.316,
+      "n": 57
+     },
+     {
+      "pMean": 0.417,
+      "observed": 0.542,
+      "n": 24
+     },
+     {
+      "pMean": 0.586,
+      "observed": 0.333,
+      "n": 12
+     },
+     {
+      "pMean": 0.704,
+      "observed": 0,
+      "n": 1
+     }
+    ],
+    "byLead": [
+     {
+      "lead": 1,
+      "auc": 0.972,
+      "brier": 0.0184,
+      "n": 728,
+      "positiveRate": 0.021,
+      "meanPredicted": 0.011
+     },
+     {
+      "lead": 2,
+      "auc": 0.954,
+      "brier": 0.0164,
+      "n": 728,
+      "positiveRate": 0.019,
+      "meanPredicted": 0.013
+     },
+     {
+      "lead": 3,
+      "auc": 0.96,
+      "brier": 0.0152,
+      "n": 728,
+      "positiveRate": 0.016,
+      "meanPredicted": 0.013
+     },
+     {
+      "lead": 4,
+      "auc": 0.962,
+      "brier": 0.0168,
+      "n": 728,
+      "positiveRate": 0.021,
+      "meanPredicted": 0.013
+     },
+     {
+      "lead": 5,
+      "auc": 0.961,
+      "brier": 0.0169,
+      "n": 728,
+      "positiveRate": 0.021,
+      "meanPredicted": 0.012
+     },
+     {
+      "lead": 6,
+      "auc": 0.958,
+      "brier": 0.0176,
+      "n": 728,
+      "positiveRate": 0.022,
+      "meanPredicted": 0.015
+     },
+     {
+      "lead": 7,
+      "auc": 0.91,
+      "brier": 0.0177,
+      "n": 728,
+      "positiveRate": 0.023,
+      "meanPredicted": 0.019
+     }
+    ],
+    "topDecile": {
+     "thresholdP": 0.013,
+     "observedRate": 0.171,
+     "shareOfBustsCaptured": 0.837,
+     "n": 510
+    }
+   }
+  }
+ },
+ "extrapolation": {
+  "maxLead": 7,
+  "slopeByTarget": {
+   "tmax": 0.059,
+   "tmin": 0.0191,
+   "precip": 0.0388
+  }
+ },
+ "diagnostics": {
+  "tempErrorQuantiles": {
+   "p50": 0.7,
+   "p75": 1.22,
+   "p90": 1.82,
+   "p95": 2.27,
+   "p99": 3.47
+  },
+  "rainErrorQuantiles": {
+   "p50": 0,
+   "p75": 0.38,
+   "p90": 2.63,
+   "p95": 5.72,
+   "p99": 18.15
+  },
+  "bustRateByThresholdTemp": {
+   "1": 0.346,
+   "2": 0.077,
+   "3": 0.018,
+   "1.5": 0.164,
+   "2.5": 0.036
+  },
+  "bustRateByThresholdRain": {
+   "2": 0.119,
+   "5": 0.057,
+   "8": 0.034,
+   "10": 0.024,
+   "15": 0.014
+  }
+ },
+ "dataSources": [
+  "archive-api.open-meteo.com daily truth and 2021 to 2025 climatology",
+  "previous-runs-api.open-meteo.com hourly previous_day1..7 for ecmwf_ifs025, gfs_seamless, icon_seamless, gem_seamless"
+ ],
+ "notes": [
+  "A day is a bust when the four model consensus misses the archived observation by at least 2 C on daily maximum temperature, 2 C on daily minimum temperature or 8 mm on daily rainfall. The temperature and rain thresholds sit near the 90th percentile of archived forecast error.",
+  "Probabilities are calibrated on the most recent 45 days and validated on the final 14 days held out in time.",
+  "Only real operational forecast fields are used. No synthetic data is generated anywhere in the pipeline."
+ ]
+}
